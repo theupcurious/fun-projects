@@ -4,6 +4,8 @@ import {
   Bell,
   BookOpen,
   Camera,
+  ChevronDown,
+  ChevronUp,
   CircleDot,
   Crosshair,
   FastForward,
@@ -12,6 +14,8 @@ import {
   Layers,
   Navigation2,
   Orbit,
+  PanelLeftClose,
+  PanelLeftOpen,
   Pause,
   Play,
   Radar,
@@ -1107,6 +1111,8 @@ export function App() {
   const [score, setScore] = useState(0);
   const [best, setBest] = useState(() => Number(window.localStorage.getItem("orbit-garden-best") ?? 0));
   const [soundOn, setSoundOn] = useState(() => window.localStorage.getItem("orbit-garden-sound") !== "off");
+  const [panelOpen, setPanelOpen] = useState(() => window.localStorage.getItem("orbit-garden-panel") !== "closed");
+  const [dockOpen, setDockOpen] = useState(() => window.localStorage.getItem("orbit-garden-dock") !== "closed");
   const [roundIndex, setRoundIndex] = useState(0);
   const [streak, setStreak] = useState(0);
   const [target, setTarget] = useState(null);
@@ -1289,6 +1295,14 @@ export function App() {
     window.localStorage.setItem("orbit-garden-sound", soundOn ? "on" : "off");
   }, [soundOn]);
 
+  useEffect(() => {
+    window.localStorage.setItem("orbit-garden-panel", panelOpen ? "open" : "closed");
+  }, [panelOpen]);
+
+  useEffect(() => {
+    window.localStorage.setItem("orbit-garden-dock", dockOpen ? "open" : "closed");
+  }, [dockOpen]);
+
   const prevExpiredRef = useRef(false);
   useEffect(() => {
     if (expired && !prevExpiredRef.current) {
@@ -1418,7 +1432,18 @@ export function App() {
         </nav>
       </header>
 
-      <section className="leftPanel" aria-label="Mission panel">
+      {!panelOpen ? (
+        <button
+          className="panelRestore"
+          onClick={() => setPanelOpen(true)}
+          type="button"
+          aria-label="Show mission panel"
+        >
+          <PanelLeftOpen size={19} />
+        </button>
+      ) : null}
+
+      <section className={`leftPanel ${panelOpen ? "" : "closed"}`} aria-label="Mission panel">
         <div className="modeTabs">
           <button className={mode === "explore" ? "selected" : ""} onClick={() => setMode("explore")} type="button">
             <Radar size={26} />
@@ -1435,6 +1460,14 @@ export function App() {
         </div>
 
         <div className="challengeCard">
+          <button
+            className="panelCollapse"
+            onClick={() => setPanelOpen(false)}
+            type="button"
+            aria-label="Hide mission panel"
+          >
+            <PanelLeftClose size={15} />
+          </button>
           <div className="statusLine">
             <CircleDot size={18} />
             <span>
@@ -1623,7 +1656,15 @@ export function App() {
         </p>
       </section>
 
-      <footer className="controlDock" aria-label="Simulation controls">
+      <footer className={`controlDock ${dockOpen ? "" : "closed"}`} aria-label="Simulation controls">
+        <button
+          className="dockHandle"
+          onClick={() => setDockOpen((value) => !value)}
+          type="button"
+          aria-label={dockOpen ? "Hide controls" : "Show controls"}
+        >
+          {dockOpen ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
+        </button>
         <ControlButton active={!paused && speed === 1} icon={paused ? Play : CircleDot} label={paused ? "Resume" : "Live"} onClick={goLive} />
         <ControlButton active={paused} icon={Pause} label="Pause" onClick={pauseSimulation} />
         <ControlButton active={speed > 1} icon={FastForward} label={speed > 1 ? `${speed}x` : "Fast forward"} onClick={() => cycleSpeed(true)} />
