@@ -19,19 +19,30 @@ import {
   Search,
   Settings,
   Sparkles,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import {
+  findNextShadowEntry,
   headingBetween,
   layerDefaults,
   loadOrbitCatalog,
   locationHint,
   propagateSatellite,
   sampleOrbitTrack,
+  sunDirection,
+  targetLabel,
 } from "./orbit-data.js";
+import * as sound from "./sound.js";
 
 const speeds = [-600, -60, -10, 1, 10, 60, 600];
 const LIVE_SPEED_INDEX = 3;
-const CHALLENGE_SECONDS = 48;
+
+function formatClock(seconds) {
+  if (seconds === null || !Number.isFinite(seconds)) return "--:--";
+  const minutes = Math.floor(seconds / 60);
+  return `${String(minutes).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+}
 
 function makeGlowTexture() {
   const canvas = document.createElement("canvas");
@@ -185,17 +196,23 @@ function OrbitScene({
   paused,
   speed,
   mode,
+  target,
+  chaseUntil,
+  simClockRef,
   onIssPosition,
   onIssFound,
   onStats,
+  onDecoyHit,
+  onInspect,
+  onProximity,
 }) {
   const mountRef = useRef(null);
   const [fallback, setFallback] = useState(false);
-  const stateRef = useRef({ paused, speed, layers, mode });
+  const stateRef = useRef({ paused, speed, layers, mode, target, chaseUntil });
 
   useEffect(() => {
-    stateRef.current = { paused, speed, layers, mode };
-  }, [paused, speed, layers, mode]);
+    stateRef.current = { paused, speed, layers, mode, target, chaseUntil };
+  }, [paused, speed, layers, mode, target, chaseUntil]);
 
   useEffect(() => {
     if (!catalog || !mountRef.current) return undefined;
@@ -246,15 +263,19 @@ function OrbitScene({
     );
     scene.add(stars);
 
+    // The sun lives in the earth-fixed frame: its direction comes from the real
+    // subsolar point at sim time, so the terminator matches Earth right now.
     const sunlight = new THREE.DirectionalLight("#fff1cf", 4.3);
     sunlight.position.set(6.4, 1.35, 3.1);
-    scene.add(sunlight);
+    group.add(sunlight);
+    group.add(sunlight.target);
     const ambient = new THREE.AmbientLight("#6ef7f2", 0.17);
     scene.add(ambient);
 
     const sunGlowTexture = makeGlowTexture();
+    let sunSprite = null;
     if (sunGlowTexture) {
-      const sun = new THREE.Sprite(
+      sunSprite = new THREE.Sprite(
         new THREE.SpriteMaterial({
           map: sunGlowTexture,
           color: "#ffc65c",
@@ -264,10 +285,11 @@ function OrbitScene({
           depthWrite: false,
         }),
       );
-      sun.position.set(5.45, 0.35, -1.15);
-      sun.scale.set(4.2, 4.2, 1);
-      scene.add(sun);
+      sunSprite.position.set(5.45, 0.35, -1.15);
+      sunSprite.scale.set(4.6, 4.6, 1);
+      group.add(sunSprite);
     }
+    const sunVector = new THREE.Vector3(1, 0, 0);
 
     // Real NASA Blue/Black Marble globe. The sphere UVs line up with
     // latLonAltitudeToVector, so satellites hover over their true ground track
@@ -282,21 +304,32 @@ function OrbitScene({
     const dayTexture = loadColorTexture("/assets/earth-day.jpg");
     const nightTexture = loadColorTexture("/assets/earth-night.jpg");
     const cloudsTexture = loadColorTexture("/assets/earth-clouds.png");
-    const bumpTexture = textureLoader.load("/assets/earth-topology.png");
 
-    const earth = new THREE.Mesh(
-      new THREE.SphereGeometry(2.2, 96, 96),
-      new THREE.MeshPhongMaterial({
-        map: dayTexture,
-        bumpMap: bumpTexture,
-        bumpScale: 0.04,
-        emissiveMap: nightTexture,
-        emissive: new THREE.Color("#ffdba4"),
-        emissiveIntensity: 1.2,
-        specular: new THREE.Color("#1c2f38"),
-        shininess: 14,
-      }),
-    );
+    const earthMaterial = new THREE.MeshPhongMaterial({
+      map: dayTexture,
+      bumpScale: 0.04,
+      emissiveMap: nightTexture,
+      emissive: new THREE.Color("#ffdba4"),
+      emissiveIntensity: 1.2,
+      specular: new THREE.Color("#2b4350"),
+      shininess: 42,
+    });
+    // Topology doubles as bump map and, inverted, as a water mask so only
+    // oceans catch the sun glint.
+    const bumpTexture = textureLoader.load("/assets/earth-topology.png", (topo) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = topo.image.width;
+      canvas.height = topo.image.height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.filter = "invert(1)";
+      ctx.drawImage(topo.image, 0, 0);
+      earthMaterial.specularMap = new THREE.CanvasTexture(canvas);
+      earthMaterial.needsUpdate = true;
+    });
+    earthMaterial.bumpMap = bumpTexture;
+
+    const earth = new THREE.Mesh(new THREE.SphereGeometry(2.2, 96, 96), earthMaterial);
     group.add(earth);
 
     const clouds = new THREE.Mesh(
@@ -310,14 +343,32 @@ function OrbitScene({
     );
     group.add(clouds);
 
+    // Fresnel rim shader: thin blue limb glow that fades off the disk.
     const atmosphere = new THREE.Mesh(
-      new THREE.SphereGeometry(2.26, 96, 96),
-      new THREE.MeshBasicMaterial({
-        color: "#66e9ff",
-        transparent: true,
-        opacity: 0.2,
+      new THREE.SphereGeometry(2.48, 96, 96),
+      new THREE.ShaderMaterial({
+        uniforms: {
+          atmColor: { value: new THREE.Color("#5fb7ff") },
+        },
+        vertexShader: `
+          varying vec3 vNormal;
+          void main() {
+            vNormal = normalize(normalMatrix * normal);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 atmColor;
+          varying vec3 vNormal;
+          void main() {
+            float intensity = pow(max(0.68 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 0.0), 2.4);
+            gl_FragColor = vec4(atmColor, 1.0) * intensity;
+          }
+        `,
         side: THREE.BackSide,
+        transparent: true,
         blending: THREE.AdditiveBlending,
+        depthWrite: false,
       }),
     );
     group.add(atmosphere);
@@ -367,7 +418,7 @@ function OrbitScene({
     group.add(issTrail, trailGlow);
 
     function updateIssTrail(now) {
-      const track = sampleOrbitTrack(catalog.iss, now, 160, true);
+      const track = sampleOrbitTrack(stateRef.current.target ?? catalog.iss, now, 160, true);
       if (track.length < 2) return;
       const points = track.map((point) => new THREE.Vector3(point.x, point.y, point.z));
       issTrailGeometry.setFromPoints(points);
@@ -450,7 +501,15 @@ function OrbitScene({
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     const clock = new THREE.Clock();
-    const simTime = { value: new Date() };
+    const homePosition = new THREE.Vector3(0.45, 2.05, 7.15);
+    const homeLook = new THREE.Vector3(0.35, -0.52, 0);
+    const lookPoint = homeLook.clone();
+    const chasePoint = new THREE.Vector3();
+    const chaseDesired = new THREE.Vector3();
+    const chaseLift = new THREE.Vector3(0, 0.35, 0.6);
+    const issScreen = { x: 0, y: 0, visible: false };
+    let lastProximityAt = 0;
+    let trailFor = null;
     const drag = {
       active: false,
       moved: false,
@@ -476,13 +535,19 @@ function OrbitScene({
     }
 
     function updateSatellitePositions(now) {
-      const iss = propagateSatellite(catalog.iss, now);
+      const sun = sunDirection(now);
+      sunVector.set(sun.x, sun.y, sun.z);
+      sunlight.position.copy(sunVector).multiplyScalar(12);
+      sunSprite?.position.copy(sunVector).multiplyScalar(7.5);
+
+      const targetSat = stateRef.current.target ?? catalog.iss;
+      const iss = propagateSatellite(targetSat, now);
       if (iss) {
         issSnapshot = iss;
         issGroup.position.set(iss.vector.x, iss.vector.y, iss.vector.z);
         issGroup.lookAt(0, 0, 0);
         issGroup.scale.setScalar(stateRef.current.mode === "challenge" ? 2.1 : 1.75);
-        const ahead = propagateSatellite(catalog.iss, new Date(now.getTime() + 1000));
+        const ahead = propagateSatellite(targetSat, new Date(now.getTime() + 1000));
         const heading = headingBetween(iss, ahead);
         onStats({
           lat: iss.lat,
@@ -490,7 +555,7 @@ function OrbitScene({
           altitude: iss.altitude,
           speed: iss.speed,
           heading,
-          hint: locationHint(iss.lat, iss.lon, heading),
+          hint: locationHint(iss.lat, iss.lon, heading, targetLabel(targetSat)),
         });
       }
 
@@ -536,14 +601,17 @@ function OrbitScene({
       const onScreen =
         x > -40 && x < mount.clientWidth + 40 && y > -40 && y < mount.clientHeight + 40;
 
-      onIssPosition({ x, y, visible: projected.z < 1 && onScreen && !occluded });
+      issScreen.x = x;
+      issScreen.y = y;
+      issScreen.visible = projected.z < 1 && onScreen && !occluded;
+      onIssPosition({ x, y, visible: issScreen.visible });
     }
 
     function animate() {
       const delta = clock.getDelta();
       const current = stateRef.current;
       if (!current.paused) {
-        simTime.value = new Date(simTime.value.getTime() + delta * 1000 * current.speed);
+        simClockRef.current = new Date(simClockRef.current.getTime() + delta * 1000 * current.speed);
       }
 
       const elapsed = clock.elapsedTime;
@@ -561,29 +629,70 @@ function OrbitScene({
       trailGlow.visible = current.layers.issTrail;
       if (halo) halo.scale.setScalar(0.42 * (1 + Math.sin(elapsed * 4) * 0.1));
       clouds.rotation.y += delta * 0.0045;
+      // City lights shimmer
+      earthMaterial.emissiveIntensity = 1.2 + Math.sin(elapsed * 2.1) * 0.05 + Math.sin(elapsed * 8.3) * 0.05;
 
       if (elapsed - lastSatUpdate > 0.55) {
-        updateSatellitePositions(simTime.value);
+        updateSatellitePositions(simClockRef.current);
         lastSatUpdate = elapsed;
       }
 
-      if (elapsed - lastTrailUpdate > 4) {
-        updateIssTrail(simTime.value);
+      const currentTarget = current.target ?? catalog.iss;
+      if (elapsed - lastTrailUpdate > 4 || trailFor !== currentTarget) {
+        updateIssTrail(simClockRef.current);
+        trailFor = currentTarget;
         lastTrailUpdate = elapsed;
       }
 
       projectIss();
+
+      // Chase cam: glide out to ride alongside the target after a lock.
+      if (current.chaseUntil && Date.now() < current.chaseUntil) {
+        issGroup.getWorldPosition(chasePoint);
+        chaseDesired
+          .copy(chasePoint)
+          .sub(group.position)
+          .normalize()
+          .multiplyScalar(1.7)
+          .add(chasePoint)
+          .add(chaseLift);
+        camera.position.lerp(chaseDesired, 0.055);
+        lookPoint.lerp(chasePoint, 0.085);
+      } else {
+        camera.position.lerp(homePosition, 0.045);
+        lookPoint.lerp(homeLook, 0.06);
+      }
+      camera.lookAt(lookPoint);
+
       renderer.render(scene, camera);
       animationId = window.requestAnimationFrame(animate);
     }
 
-    function testIssHit(event) {
+    function setPointerFromEvent(event) {
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
+      return rect;
+    }
+
+    function testIssHit(event) {
+      setPointerFromEvent(event);
       const hits = raycaster.intersectObjects(issGroup.children, true);
       return hits.length > 0;
+    }
+
+    function testStarlinkHit(event) {
+      setPointerFromEvent(event);
+      raycaster.params.Points.threshold = 0.11;
+      const hits = raycaster.intersectObjects([starlinkBeacons, starlinks]);
+      const hit = hits.find((entry) => Number.isInteger(entry.index));
+      if (!hit) return null;
+      const isBeacon = hit.object === starlinkBeacons;
+      const index = isBeacon ? hit.index * 11 : hit.index;
+      const item = catalog.starlinks[index];
+      if (!item) return null;
+      return { item, isBeacon };
     }
 
     function handlePointerDown(event) {
@@ -600,6 +709,20 @@ function OrbitScene({
     }
 
     function handlePointerMove(event) {
+      // Geiger-style proximity: tick rate rises as the cursor nears the target.
+      const nowMs = performance.now();
+      if (nowMs - lastProximityAt > 120) {
+        lastProximityAt = nowMs;
+        if (stateRef.current.mode === "challenge" && issScreen.visible) {
+          const rect = renderer.domElement.getBoundingClientRect();
+          const dx = event.clientX - rect.left - issScreen.x;
+          const dy = event.clientY - rect.top - issScreen.y;
+          onProximity(Math.max(0, 1 - Math.hypot(dx, dy) / 420));
+        } else {
+          onProximity(0);
+        }
+      }
+
       if (!drag.active) return;
       const dx = event.clientX - drag.x;
       const dy = event.clientY - drag.y;
@@ -615,7 +738,32 @@ function OrbitScene({
       renderer.domElement.releasePointerCapture?.(event.pointerId);
       renderer.domElement.classList.remove("isDragging");
       drag.active = false;
-      if (!drag.moved && testIssHit(event)) onIssFound();
+      if (drag.moved) return;
+      if (testIssHit(event)) {
+        onIssFound();
+        return;
+      }
+      const hit = testStarlinkHit(event);
+      if (!hit) return;
+      if (stateRef.current.mode === "challenge") {
+        if (hit.isBeacon) onDecoyHit({ name: hit.item.name });
+        return;
+      }
+      const info = propagateSatellite(hit.item, simClockRef.current);
+      if (!info) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      const inclination =
+        hit.item.kind === "demo"
+          ? hit.item.inclination
+          : (hit.item.satrec?.inclo ?? 0) * (180 / Math.PI);
+      onInspect({
+        name: hit.item.name,
+        altitude: info.altitude,
+        speed: info.speed,
+        inclination,
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top,
+      });
     }
 
     function handleWheel(event) {
@@ -631,8 +779,8 @@ function OrbitScene({
     renderer.domElement.addEventListener("wheel", handleWheel, { passive: false });
     window.addEventListener("resize", updateSize);
     updateSize();
-    updateSatellitePositions(simTime.value);
-    updateIssTrail(simTime.value);
+    updateSatellitePositions(simClockRef.current);
+    updateIssTrail(simClockRef.current);
     animate();
 
     return () => {
@@ -656,7 +804,7 @@ function OrbitScene({
       sunGlowTexture?.dispose();
       mount.removeChild(renderer.domElement);
     };
-  }, [catalog, onIssFound, onIssPosition, onStats]);
+  }, [catalog, onDecoyHit, onInspect, onIssFound, onIssPosition, onProximity, onStats, simClockRef]);
 
   if (fallback) {
     return (
@@ -666,6 +814,8 @@ function OrbitScene({
         paused={paused}
         speed={speed}
         mode={mode}
+        target={target}
+        simClockRef={simClockRef}
         onIssPosition={onIssPosition}
         onIssFound={onIssFound}
         onStats={onStats}
@@ -682,17 +832,19 @@ function FallbackScene({
   paused,
   speed,
   mode,
+  target,
+  simClockRef,
   onIssPosition,
   onIssFound,
   onStats,
 }) {
   const canvasRef = useRef(null);
-  const refs = useRef({ paused, speed, layers, mode });
+  const refs = useRef({ paused, speed, layers, mode, target });
   const viewRef = useRef({ rotation: -0.18, zoom: 1, targetZoom: 1, offsetX: 0, offsetY: 0 });
 
   useEffect(() => {
-    refs.current = { paused, speed, layers, mode };
-  }, [paused, speed, layers, mode]);
+    refs.current = { paused, speed, layers, mode, target };
+  }, [paused, speed, layers, mode, target]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -706,7 +858,6 @@ function FallbackScene({
       s: Math.random() * 2.2 + 1.4,
       o: Math.random() * 0.38 + 0.28,
     }));
-    const simTime = { value: new Date() };
     let animationId = 0;
     let last = performance.now();
     let lastStatsUpdate = 0;
@@ -739,7 +890,7 @@ function FallbackScene({
       const delta = Math.min(0.08, (nowMs - last) / 1000);
       last = nowMs;
       if (!current.paused) {
-        simTime.value = new Date(simTime.value.getTime() + delta * 1000 * current.speed);
+        simClockRef.current = new Date(simClockRef.current.getTime() + delta * 1000 * current.speed);
       }
 
       ctx.clearRect(0, 0, width, height);
@@ -794,10 +945,11 @@ function FallbackScene({
         ctx.shadowBlur = 0;
       }
 
-      const iss = propagateSatellite(catalog.iss, simTime.value);
+      const targetSat = current.target ?? catalog.iss;
+      const iss = propagateSatellite(targetSat, simClockRef.current);
       if (iss) {
         if (nowMs - lastStatsUpdate > 550) {
-          const ahead = propagateSatellite(catalog.iss, new Date(simTime.value.getTime() + 1000));
+          const ahead = propagateSatellite(targetSat, new Date(simClockRef.current.getTime() + 1000));
           const heading = headingBetween(iss, ahead);
           onStats({
             lat: iss.lat,
@@ -805,7 +957,7 @@ function FallbackScene({
             altitude: iss.altitude,
             speed: iss.speed,
             heading,
-            hint: locationHint(iss.lat, iss.lon, heading),
+            hint: locationHint(iss.lat, iss.lon, heading, targetLabel(targetSat)),
           });
           lastStatsUpdate = nowMs;
         }
@@ -913,7 +1065,7 @@ function FallbackScene({
       canvas.removeEventListener("wheel", handleWheel);
       window.removeEventListener("resize", resize);
     };
-  }, [catalog, onIssFound, onIssPosition, onStats]);
+  }, [catalog, onIssFound, onIssPosition, onStats, simClockRef]);
 
   return (
     <div className="sceneMount fallbackMount">
@@ -953,9 +1105,16 @@ export function App() {
   const [foundIss, setFoundIss] = useState(false);
   const [issPing, setIssPing] = useState(false);
   const [score, setScore] = useState(0);
-  const [challengeStartedAt, setChallengeStartedAt] = useState(() => Date.now());
-  const [timerNow, setTimerNow] = useState(() => Date.now());
-  const [pauseStartedAt, setPauseStartedAt] = useState(null);
+  const [best, setBest] = useState(() => Number(window.localStorage.getItem("orbit-garden-best") ?? 0));
+  const [soundOn, setSoundOn] = useState(() => window.localStorage.getItem("orbit-garden-sound") !== "off");
+  const [roundIndex, setRoundIndex] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [target, setTarget] = useState(null);
+  const [deadline, setDeadline] = useState(null);
+  const [chaseUntil, setChaseUntil] = useState(null);
+  const [simNow, setSimNow] = useState(() => Date.now());
+  const [decoyMsg, setDecoyMsg] = useState(null);
+  const [inspect, setInspect] = useState(null);
   const [issUi, setIssUi] = useState({ x: 0, y: 0, visible: false });
   const [issStats, setIssStats] = useState({
     altitude: 418,
@@ -965,32 +1124,114 @@ export function App() {
   });
 
   const speed = speeds[speedIndex];
-  const timer = Math.max(0, CHALLENGE_SECONDS - Math.floor((timerNow - challengeStartedAt) / 1000));
-  const displayTimer = mode === "challenge" ? timer : CHALLENGE_SECONDS;
-  const expired = mode === "challenge" && !foundIss && timer === 0;
+  const remainingSeconds = deadline === null ? null : Math.max(0, Math.floor((deadline - simNow) / 1000));
+  const expired = mode === "challenge" && !foundIss && deadline !== null && simNow >= deadline;
+
+  // The scene advances this clock; the timer and shadow math read from it.
+  const simClockRef = useRef(new Date());
 
   // Scene effects depend on these callbacks; refs keep them referentially stable
   // so the WebGL scene is built once per catalog instead of once per render.
   const foundIssRef = useRef(false);
-  const displayTimerRef = useRef(CHALLENGE_SECONDS);
   const expiredRef = useRef(false);
+  const modeRef = useRef(mode);
+  const streakRef = useRef(0);
+  const deadlineRef = useRef(null);
+  const roundStartRef = useRef(null);
+  const catalogRef = useRef(null);
   const pingTimeoutRef = useRef(null);
+  const advanceTimeoutRef = useRef(null);
+  const decoyTimeoutRef = useRef(null);
+  const inspectTimeoutRef = useRef(null);
+  const nextRoundRef = useRef(null);
 
   useEffect(() => {
     foundIssRef.current = foundIss;
-    displayTimerRef.current = displayTimer;
     expiredRef.current = expired;
+    modeRef.current = mode;
+    catalogRef.current = catalog;
   });
 
   useEffect(() => () => {
-    if (pingTimeoutRef.current) window.clearTimeout(pingTimeoutRef.current);
+    window.clearTimeout(pingTimeoutRef.current);
+    window.clearTimeout(advanceTimeoutRef.current);
+    window.clearTimeout(decoyTimeoutRef.current);
+    window.clearTimeout(inspectTimeoutRef.current);
   }, []);
+
+  function startRound(index) {
+    const cat = catalogRef.current;
+    if (!cat) return;
+    const nextTarget = cat.targets[index % cat.targets.length];
+    setTarget(nextTarget);
+    const from = simClockRef.current;
+    const entry = findNextShadowEntry(nextTarget, from);
+    let deadlineMs = entry ? entry.getTime() : from.getTime() + 8 * 60000;
+    // If the target is about to hit the shadow, play the following lit pass.
+    if (deadlineMs - from.getTime() < 30000) {
+      const following = findNextShadowEntry(nextTarget, new Date(deadlineMs + 60000));
+      if (following) deadlineMs = following.getTime();
+    }
+    setDeadline(deadlineMs);
+    deadlineRef.current = deadlineMs;
+    roundStartRef.current = from.getTime();
+    setSimNow(from.getTime());
+  }
+
+  function nextRound() {
+    foundIssRef.current = false;
+    setFoundIss(false);
+    setChaseUntil(null);
+    setSpeedIndex(LIVE_SPEED_INDEX);
+    setRoundIndex((value) => {
+      const next = value + 1;
+      startRound(next);
+      return next;
+    });
+  }
+  nextRoundRef.current = nextRound;
 
   const handleIssFound = useCallback(() => {
     if (foundIssRef.current || expiredRef.current) return;
     foundIssRef.current = true;
     setFoundIss(true);
-    setScore((value) => value + Math.max(400, displayTimerRef.current * 22));
+    sound.playLock();
+    sound.setProximity(0);
+    setChaseUntil(Date.now() + 4200);
+    if (modeRef.current === "challenge") {
+      const total = (deadlineRef.current ?? 0) - (roundStartRef.current ?? 0);
+      const remaining = Math.max(0, (deadlineRef.current ?? 0) - simClockRef.current.getTime());
+      const fraction = total > 0 ? Math.min(1, remaining / total) : 0.5;
+      const multiplier = 1 + 0.25 * streakRef.current;
+      setScore((value) => value + Math.round((400 + 1200 * fraction) * multiplier));
+      streakRef.current += 1;
+      setStreak((value) => value + 1);
+      window.clearTimeout(advanceTimeoutRef.current);
+      advanceTimeoutRef.current = window.setTimeout(() => nextRoundRef.current?.(), 4800);
+    } else {
+      setScore((value) => value + 200);
+    }
+  }, []);
+
+  const handleDecoyHit = useCallback(({ name }) => {
+    if (modeRef.current !== "challenge" || foundIssRef.current || expiredRef.current) return;
+    sound.playDecoy();
+    setScore((value) => Math.max(0, value - 150));
+    streakRef.current = 0;
+    setStreak(0);
+    setDecoyMsg(`${name} — wrong bird. −150 pts.`);
+    window.clearTimeout(decoyTimeoutRef.current);
+    decoyTimeoutRef.current = window.setTimeout(() => setDecoyMsg(null), 3200);
+  }, []);
+
+  const handleInspect = useCallback((info) => {
+    setInspect(info);
+    window.clearTimeout(inspectTimeoutRef.current);
+    inspectTimeoutRef.current = window.setTimeout(() => setInspect(null), 6000);
+  }, []);
+
+  const handleProximity = useCallback((value) => {
+    sound.setProximity(value);
   }, []);
 
   const handleIssPosition = useCallback((next) => {
@@ -1010,20 +1251,66 @@ export function App() {
   useEffect(() => {
     let active = true;
     loadOrbitCatalog().then((nextCatalog) => {
-      if (active) setCatalog(nextCatalog);
+      if (!active) return;
+      setCatalog(nextCatalog);
+      catalogRef.current = nextCatalog;
+      const first = nextCatalog.targets[0];
+      setTarget(first);
+      const entry = findNextShadowEntry(first, simClockRef.current);
+      const deadlineMs = entry ? entry.getTime() : null;
+      setDeadline(deadlineMs);
+      deadlineRef.current = deadlineMs;
+      roundStartRef.current = simClockRef.current.getTime();
     });
     return () => {
       active = false;
     };
   }, []);
 
+  // The scene advances the sim clock every frame; sample it for the countdown.
   useEffect(() => {
-    if (paused || mode !== "challenge" || foundIss || expired) return undefined;
-    const interval = window.setInterval(() => {
-      setTimerNow(Date.now());
-    }, 250);
+    const interval = window.setInterval(() => setSimNow(simClockRef.current.getTime()), 250);
     return () => window.clearInterval(interval);
-  }, [expired, foundIss, mode, paused]);
+  }, []);
+
+  // In explore mode the countdown is ambient info: when the target actually
+  // crosses into shadow, roll over to its next crossing.
+  useEffect(() => {
+    if (!target || mode === "challenge" || (deadline !== null && simNow < deadline)) return;
+    const entry = findNextShadowEntry(target, new Date(simNow + 1000));
+    const deadlineMs = entry ? entry.getTime() : null;
+    if (deadlineMs === deadline) return;
+    setDeadline(deadlineMs);
+    deadlineRef.current = deadlineMs;
+  }, [deadline, mode, simNow, target]);
+
+  useEffect(() => {
+    sound.setEnabled(soundOn);
+    window.localStorage.setItem("orbit-garden-sound", soundOn ? "on" : "off");
+  }, [soundOn]);
+
+  const prevExpiredRef = useRef(false);
+  useEffect(() => {
+    if (expired && !prevExpiredRef.current) {
+      sound.playExpire();
+      sound.setProximity(0);
+    }
+    prevExpiredRef.current = expired;
+  }, [expired]);
+
+  useEffect(() => {
+    if (mode !== "challenge") {
+      window.clearTimeout(advanceTimeoutRef.current);
+      sound.setProximity(0);
+    }
+  }, [mode]);
+
+  useEffect(() => {
+    if (score > best) {
+      setBest(score);
+      window.localStorage.setItem("orbit-garden-best", String(score));
+    }
+  }, [best, score]);
 
   const statusText = useMemo(() => {
     if (!catalog) return "Syncing orbit feed";
@@ -1038,13 +1325,19 @@ export function App() {
   }
 
   function resetChallenge() {
+    window.clearTimeout(advanceTimeoutRef.current);
     foundIssRef.current = false;
     setFoundIss(false);
-    setChallengeStartedAt(Date.now());
-    setTimerNow(Date.now());
-    setPauseStartedAt(null);
+    setStreak(0);
+    streakRef.current = 0;
+    setRoundIndex(0);
+    setChaseUntil(null);
     setPaused(false);
+    // Rounds always start at real-time speed; at 600x a sunlit window would
+    // evaporate in seconds.
+    setSpeedIndex(LIVE_SPEED_INDEX);
     setMode("challenge");
+    startRound(0);
   }
 
   function pingIssTag() {
@@ -1055,23 +1348,16 @@ export function App() {
   }
 
   function pauseSimulation() {
-    if (!paused) setPauseStartedAt(Date.now());
     setPaused(true);
-  }
-
-  function resumeSimulation() {
-    if (paused && pauseStartedAt) {
-      const pausedFor = Date.now() - pauseStartedAt;
-      setChallengeStartedAt((value) => value + pausedFor);
-    }
-    setTimerNow(Date.now());
-    setPauseStartedAt(null);
-    setPaused(false);
   }
 
   function goLive() {
     setSpeedIndex(LIVE_SPEED_INDEX);
-    resumeSimulation();
+    setPaused(false);
+  }
+
+  function handleShellPointerDown() {
+    if (soundOn) sound.startAmbient();
   }
 
   function captureScene() {
@@ -1083,8 +1369,11 @@ export function App() {
     link.click();
   }
 
+  const targetShort = target?.short ?? "ISS";
+  const targetName = targetLabel(target);
+
   return (
-    <main className="appShell">
+    <main className="appShell" onPointerDown={handleShellPointerDown}>
       <div className="spaceGlow" />
       {catalog ? (
         <OrbitScene
@@ -1093,9 +1382,15 @@ export function App() {
           paused={paused}
           speed={speed}
           mode={mode}
+          target={target}
+          chaseUntil={chaseUntil}
+          simClockRef={simClockRef}
           onIssFound={handleIssFound}
           onIssPosition={handleIssPosition}
           onStats={setIssStats}
+          onDecoyHit={handleDecoyHit}
+          onInspect={handleInspect}
+          onProximity={handleProximity}
         />
       ) : (
         <div className="loadingScene">
@@ -1113,6 +1408,11 @@ export function App() {
         <nav className="topActions" aria-label="Utility actions">
           <TopButton icon={Search} label="Search satellites" onClick={() => setShowSearch((value) => !value)} />
           <TopButton icon={Bell} label="Alerts" alert={!showAlerts} onClick={() => setShowAlerts((value) => !value)} />
+          <TopButton
+            icon={soundOn ? Volume2 : VolumeX}
+            label={soundOn ? "Mute sound" : "Unmute sound"}
+            onClick={() => setSoundOn((value) => !value)}
+          />
           <TopButton icon={HelpCircle} label="Help" onClick={() => setShowHelp((value) => !value)} />
           <TopButton icon={Settings} label="Settings" onClick={() => setShowLayers((value) => !value)} />
         </nav>
@@ -1141,32 +1441,38 @@ export function App() {
               {mode === "learn"
                 ? "Learning layer"
                 : foundIss
-                  ? "ISS locked"
+                  ? `${targetShort} locked`
                   : expired
                     ? "Signal lost"
-                    : "Challenge active"}
+                    : mode === "challenge"
+                      ? `Round ${roundIndex + 1}${streak > 0 ? ` · streak ${streak}` : ""}`
+                      : "Challenge ready"}
             </span>
           </div>
           <h1>
             {mode === "learn"
               ? "A living map of low Earth orbit."
               : foundIss
-                ? "ISS locked. Keep the orbit moving."
+                ? mode === "challenge"
+                  ? `${targetShort} locked. Next target incoming…`
+                  : `${targetShort} locked. Keep the orbit moving.`
                 : expired
-                  ? "Time's up. The ISS slipped into the night side."
-                  : "Find the ISS before it crosses the night side."}
+                  ? `Too late. ${targetName} slipped into Earth's shadow.`
+                  : `Find ${targetShort === "ISS" ? "the ISS" : targetName} before it crosses the night side.`}
           </h1>
 
           <div className="metricGrid">
             <div>
               <span>Score</span>
               <strong>{score.toLocaleString()}</strong>
-              <small>PTS</small>
+              <small>PTS · BEST {best.toLocaleString()}</small>
             </div>
             <div>
-              <span>Time remaining</span>
-              <strong className={!foundIss ? "hot" : ""}>00:{String(displayTimer).padStart(2, "0")}</strong>
-              <small>SEC</small>
+              <span>Night side in</span>
+              <strong className={!foundIss && remainingSeconds !== null && remainingSeconds < 60 ? "hot" : ""}>
+                {formatClock(remainingSeconds)}
+              </strong>
+              <small>MIN:SEC</small>
             </div>
           </div>
 
@@ -1174,11 +1480,12 @@ export function App() {
             <div>
               <span>Target hint</span>
               <p>
-                {foundIss
-                  ? "Nice lock. The ISS marker is highlighted in gold."
-                  : expired
-                    ? "The pass window closed. Run a fresh 48-second sweep."
-                    : issStats.hint}
+                {decoyMsg ??
+                  (foundIss
+                    ? `Nice lock. Riding along with ${targetShort === "ISS" ? "the ISS" : targetName}.`
+                    : expired
+                      ? "The pass window closed. Retry for a fresh sunlit pass."
+                      : issStats.hint)}
               </p>
             </div>
             <div className="compass">
@@ -1227,11 +1534,26 @@ export function App() {
             onClick={handleIssFound}
             type="button"
           >
-            <strong>ISS</strong>
+            <strong>{targetShort}</strong>
             <span><b>ALT</b> {Math.round(issStats.altitude)} km</span>
             <span><b>VEL</b> {issStats.speed.toFixed(2)} km/s</span>
           </button>
         </>
+      ) : null}
+
+      {inspect ? (
+        <div
+          className="inspectCard"
+          style={{
+            left: Math.min(Math.max(inspect.x, 90), window.innerWidth - 190),
+            top: Math.min(Math.max(inspect.y, 90), window.innerHeight - 240),
+          }}
+        >
+          <strong>{inspect.name}</strong>
+          <span><b>ALT</b> {Math.round(inspect.altitude)} km</span>
+          <span><b>VEL</b> {inspect.speed.toFixed(2)} km/s</span>
+          <span><b>INC</b> {inspect.inclination.toFixed(1)}°</span>
+        </div>
       ) : null}
 
       {showSearch ? (
@@ -1277,7 +1599,7 @@ export function App() {
             type="button"
           >
             <Crosshair size={16} />
-            ISS pass window open — start the 48s challenge
+            Sunlit pass in progress — start the night-side challenge
           </button>
         </aside>
       ) : null}
@@ -1285,8 +1607,11 @@ export function App() {
       {showHelp ? (
         <aside className="floatPanel helpPanel">
           <span>How to play</span>
-          <p>Click the gold ISS marker in the 3D scene or its floating label before the timer runs down.</p>
-          <p>Use layers to reveal the Starlink shell, orbit trails, and the night side of Earth.</p>
+          <p>
+            Click the target satellite or its gold label before it crosses into Earth's real shadow —
+            the countdown is the actual time until eclipse.
+          </p>
+          <p>Bright Starlink beacons are decoys in challenge mode. In explore mode, click any dot to inspect it.</p>
         </aside>
       ) : null}
 

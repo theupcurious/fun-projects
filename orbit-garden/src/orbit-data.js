@@ -2,6 +2,17 @@ import * as satellite from "satellite.js";
 
 const ISS_URL = "https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=tle";
 const STARLINK_URL = "https://celestrak.org/NORAD/elements/gp.php?GROUP=starlink&FORMAT=tle";
+const VISUAL_URL = "https://celestrak.org/NORAD/elements/gp.php?GROUP=visual&FORMAT=tle";
+
+// Challenge round targets, matched by name against the live TLE pool.
+const TARGET_DEFS = [
+  { match: "ISS (ZARYA)", short: "ISS" },
+  { match: "CSS (TIANHE", short: "TIANGONG" },
+  { match: "HST", short: "HUBBLE" },
+  { match: "NOAA 19", short: "NOAA 19" },
+  { match: "TERRA", short: "TERRA" },
+  { match: "AQUA", short: "AQUA" },
+];
 
 const EARTH_RADIUS_KM = 6371;
 const SCENE_EARTH_RADIUS = 2.2;
@@ -65,14 +76,24 @@ function recordToSat(record) {
 
 export async function loadOrbitCatalog() {
   try {
-    const [issText, starlinkText] = await Promise.all([
+    const [issText, starlinkText, visualText] = await Promise.all([
       fetchTle(ISS_URL),
       fetchTle(STARLINK_URL),
+      fetchTle(VISUAL_URL).catch(() => ""),
     ]);
 
-    const issRecord =
-      parseTle(issText).find((item) => item.name.toUpperCase().includes("ISS")) ??
-      FALLBACK_ISS;
+    const pool = [...parseTle(issText), ...parseTle(visualText)];
+    const targets = [];
+    TARGET_DEFS.forEach((def) => {
+      const record = pool.find((item) => item.name.toUpperCase().includes(def.match));
+      if (!record) return;
+      const sat = recordToSat(record);
+      if (sat) targets.push({ ...sat, short: def.short });
+    });
+    if (!targets.length) {
+      const sat = recordToSat(FALLBACK_ISS) ?? makeDemoIss();
+      targets.push({ ...sat, short: "ISS" });
+    }
 
     const starlinks = parseTle(starlinkText)
       .filter((item) => item.name.toUpperCase().includes("STARLINK"))
@@ -83,7 +104,8 @@ export async function loadOrbitCatalog() {
     return {
       source: "live",
       updatedAt: new Date().toISOString(),
-      iss: recordToSat(issRecord) ?? makeDemoIss(),
+      iss: targets[0],
+      targets,
       starlinks,
     };
   } catch {
@@ -143,6 +165,81 @@ export function sampleOrbitTrack(item, date, samples = 160, trailing = false) {
   return points;
 }
 
+function unitVectorFromLatLon(lat, lon) {
+  const phi = (90 - lat) * (Math.PI / 180);
+  const theta = (lon + 180) * (Math.PI / 180);
+  return {
+    x: -Math.sin(phi) * Math.cos(theta),
+    y: Math.cos(phi),
+    z: Math.sin(phi) * Math.sin(theta),
+  };
+}
+
+// Subsolar point (where the sun is at zenith) from a low-precision solar
+// ephemeris plus GMST — good to a fraction of a degree, plenty for a terminator.
+export function subsolarPoint(date) {
+  const days = (date.getTime() - Date.UTC(2000, 0, 1, 12)) / 86400000;
+  const rad = Math.PI / 180;
+  const meanLongitude = (280.46 + 0.9856474 * days) % 360;
+  const meanAnomaly = ((357.528 + 0.9856003 * days) % 360) * rad;
+  const eclipticLongitude =
+    (meanLongitude + 1.915 * Math.sin(meanAnomaly) + 0.02 * Math.sin(2 * meanAnomaly)) * rad;
+  const obliquity = (23.439 - 0.0000004 * days) * rad;
+  const declination = Math.asin(Math.sin(obliquity) * Math.sin(eclipticLongitude));
+  const rightAscension = Math.atan2(
+    Math.cos(obliquity) * Math.sin(eclipticLongitude),
+    Math.cos(eclipticLongitude),
+  );
+  const gmst = satellite.gstime(date);
+  let lon = (rightAscension - gmst) * (180 / Math.PI);
+  lon = ((lon + 540) % 360) - 180;
+  return { lat: declination * (180 / Math.PI), lon };
+}
+
+export function sunDirection(date) {
+  const sun = subsolarPoint(date);
+  return unitVectorFromLatLon(sun.lat, sun.lon);
+}
+
+// Cylindrical umbra test: behind the terminator plane and inside Earth's shadow column.
+export function isInShadow(item, date) {
+  const position = propagateSatellite(item, date);
+  if (!position) return false;
+  const sun = sunDirection(date);
+  const sat = unitVectorFromLatLon(position.lat, position.lon);
+  const radius = EARTH_RADIUS_KM + position.altitude;
+  const along = (sat.x * sun.x + sat.y * sun.y + sat.z * sun.z) * radius;
+  if (along > 0) return false;
+  const perpendicularSq = radius * radius - along * along;
+  return perpendicularSq < EARTH_RADIUS_KM * EARTH_RADIUS_KM;
+}
+
+// Next moment the satellite crosses from sunlight into Earth's shadow.
+export function findNextShadowEntry(item, fromDate, maxMinutes = 130) {
+  const stepMs = 20000;
+  let wasLit = !isInShadow(item, fromDate);
+  let sawLit = wasLit;
+
+  for (let offset = stepMs; offset <= maxMinutes * 60000; offset += stepMs) {
+    const time = new Date(fromDate.getTime() + offset);
+    const shadowed = isInShadow(item, time);
+    if (!shadowed) sawLit = true;
+    if (shadowed && wasLit && sawLit) {
+      let low = time.getTime() - stepMs;
+      let high = time.getTime();
+      for (let i = 0; i < 6; i += 1) {
+        const mid = (low + high) / 2;
+        if (isInShadow(item, new Date(mid))) high = mid;
+        else low = mid;
+      }
+      return new Date(high);
+    }
+    wasLit = !shadowed;
+  }
+
+  return null;
+}
+
 export function latLonAltitudeToVector(lat, lon, altitudeKm = 0) {
   const radius = SCENE_EARTH_RADIUS + (altitudeKm / EARTH_RADIUS_KM) * SCENE_EARTH_RADIUS * 5.8;
   const phi = (90 - lat) * (Math.PI / 180);
@@ -155,7 +252,7 @@ export function latLonAltitudeToVector(lat, lon, altitudeKm = 0) {
   };
 }
 
-export function locationHint(lat, lon, heading = "NE") {
+export function locationHint(lat, lon, heading = "NE", label = "The ISS") {
   const ns = heading.startsWith("N") ? "north" : "south";
   const ew = heading.endsWith("E") ? "east" : "west";
   let region = "the Pacific";
@@ -167,17 +264,63 @@ export function locationHint(lat, lon, heading = "NE") {
   if (lon > -130 && lon < -30 && lat > -55 && lat < 70) region = "the Americas";
   if (lat < -55) region = "Antarctica";
 
-  return `The ISS is over ${region}, moving ${ns}${ew}.`;
+  return `${label} is over ${region}, moving ${ns}${ew}.`;
+}
+
+export function targetLabel(item) {
+  if (!item?.short || item.short === "ISS") return "The ISS";
+  return item.short.charAt(0) + item.short.slice(1).toLowerCase();
 }
 
 function makeDemoCatalog() {
   const starlinks = Array.from({ length: 1400 }, (_, index) => makeDemoStarlink(index));
+  const targets = makeDemoTargets();
   return {
     source: "demo",
     updatedAt: new Date().toISOString(),
-    iss: makeDemoIss(),
+    iss: targets[0],
+    targets,
     starlinks,
   };
+}
+
+function makeDemoTargets() {
+  return [
+    { ...makeDemoIss(), short: "ISS" },
+    {
+      kind: "demo",
+      name: "TIANGONG",
+      short: "TIANGONG",
+      seed: 48274,
+      inclination: 41.5,
+      altitude: 389,
+      periodMinutes: 92.2,
+      phase: 0.12,
+      raan: 118,
+    },
+    {
+      kind: "demo",
+      name: "HUBBLE",
+      short: "HUBBLE",
+      seed: 20580,
+      inclination: 28.5,
+      altitude: 538,
+      periodMinutes: 95.4,
+      phase: 0.61,
+      raan: 214,
+    },
+    {
+      kind: "demo",
+      name: "NOAA 19",
+      short: "NOAA 19",
+      seed: 33591,
+      inclination: 98.7,
+      altitude: 870,
+      periodMinutes: 102.1,
+      phase: 0.34,
+      raan: 40,
+    },
+  ];
 }
 
 function makeDemoIss() {
