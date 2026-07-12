@@ -51,6 +51,95 @@ function makeGlowTexture() {
   return texture;
 }
 
+function makeSoftDotTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  const gradient = ctx.createRadialGradient(32, 32, 2, 32, 32, 32);
+  gradient.addColorStop(0, "rgba(224, 255, 251, 1)");
+  gradient.addColorStop(0.3, "rgba(97, 255, 241, 0.55)");
+  gradient.addColorStop(1, "rgba(57, 255, 241, 0)");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 64, 64);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function buildIssModel() {
+  const model = new THREE.Group();
+
+  const moduleMat = new THREE.MeshStandardMaterial({
+    color: "#e9eef6",
+    emissive: "#c9d4e4",
+    emissiveIntensity: 0.4,
+    roughness: 0.34,
+    metalness: 0.5,
+  });
+  const trussMat = new THREE.MeshStandardMaterial({
+    color: "#b7c1d2",
+    emissive: "#95a3b8",
+    emissiveIntensity: 0.25,
+    roughness: 0.55,
+    metalness: 0.7,
+  });
+  const panelMat = new THREE.MeshStandardMaterial({
+    color: "#16365c",
+    emissive: "#2f7dff",
+    emissiveIntensity: 0.8,
+    roughness: 0.3,
+    metalness: 0.6,
+  });
+  const radiatorMat = new THREE.MeshStandardMaterial({
+    color: "#dde6f1",
+    emissive: "#aebccf",
+    emissiveIntensity: 0.32,
+    roughness: 0.6,
+    metalness: 0.2,
+  });
+
+  // Pressurized module stack along the flight axis
+  const coreModule = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.17, 14), moduleMat);
+  coreModule.rotation.x = Math.PI / 2;
+  const forwardModule = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.08, 12), moduleMat);
+  forwardModule.rotation.x = Math.PI / 2;
+  forwardModule.position.z = 0.12;
+  const aftModule = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.07, 12), moduleMat);
+  aftModule.rotation.x = Math.PI / 2;
+  aftModule.position.z = -0.115;
+  const node = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 12), moduleMat);
+  const dockingStub = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.05, 10), moduleMat);
+  dockingStub.position.y = -0.032;
+  model.add(coreModule, forwardModule, aftModule, node, dockingStub);
+
+  // Main truss with four double solar-array wings
+  const truss = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.015, 0.015), trussMat);
+  model.add(truss);
+
+  const panelGeometry = new THREE.BoxGeometry(0.052, 0.005, 0.11);
+  [-1, 1].forEach((side) => {
+    [0.145, 0.215].forEach((offset) => {
+      [-0.062, 0.062].forEach((z) => {
+        const panel = new THREE.Mesh(panelGeometry, panelMat);
+        panel.position.set(side * offset, 0, z);
+        model.add(panel);
+      });
+    });
+  });
+
+  // Radiators angled off the truss center
+  [-1, 1].forEach((side) => {
+    const radiator = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.004, 0.05), radiatorMat);
+    radiator.position.set(side * 0.07, -0.012, -0.045);
+    radiator.rotation.y = side * 0.5;
+    model.add(radiator);
+  });
+
+  return model;
+}
+
 function makeStarField(count = 3600) {
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
@@ -250,60 +339,112 @@ function OrbitScene({
     }
     group.add(starlinkRings);
 
-    // The trail is the ISS's actual sampled track for the next orbit, not a decorative ring.
+    // Comet-style trail: the ISS's sampled track for the past orbit, brightest
+    // at the station and fading with distance, over a soft additive glow tube.
     const issTrailGeometry = new THREE.BufferGeometry();
     const issTrail = new THREE.Line(
       issTrailGeometry,
       new THREE.LineBasicMaterial({
-        color: "#ffbd57",
+        vertexColors: true,
         transparent: true,
-        opacity: 0.92,
+        opacity: 0.95,
         blending: THREE.AdditiveBlending,
+        depthWrite: false,
       }),
     );
     issTrail.frustumCulled = false;
-    group.add(issTrail);
+    const trailGlow = new THREE.Mesh(
+      new THREE.BufferGeometry(),
+      new THREE.MeshBasicMaterial({
+        color: "#ffb45e",
+        transparent: true,
+        opacity: 0.2,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    trailGlow.frustumCulled = false;
+    group.add(issTrail, trailGlow);
 
     function updateIssTrail(now) {
-      const track = sampleOrbitTrack(catalog.iss, now);
-      issTrailGeometry.setFromPoints(track.map((point) => new THREE.Vector3(point.x, point.y, point.z)));
+      const track = sampleOrbitTrack(catalog.iss, now, 160, true);
+      if (track.length < 2) return;
+      const points = track.map((point) => new THREE.Vector3(point.x, point.y, point.z));
+      issTrailGeometry.setFromPoints(points);
+      const colors = new Float32Array(points.length * 3);
+      for (let index = 0; index < points.length; index += 1) {
+        const t = index / (points.length - 1);
+        const fade = 0.04 + 0.96 * t * t;
+        colors[index * 3] = fade;
+        colors[index * 3 + 1] = fade * 0.72;
+        colors[index * 3 + 2] = fade * 0.36;
+      }
+      issTrailGeometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+      const nextGlow = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 140, 0.008, 6, false);
+      trailGlow.geometry.dispose();
+      trailGlow.geometry = nextGlow;
     }
 
-    const starlinkGeometry = new THREE.SphereGeometry(0.014, 8, 8);
-    const starlinkMaterial = new THREE.MeshBasicMaterial({
-      color: "#39fff1",
-      transparent: true,
-      opacity: 0.94,
-    });
-    const starlinks = new THREE.InstancedMesh(
+    // Starlink constellation as soft glowing points, with a brighter beacon subset.
+    const starlinkCount = Math.max(catalog.starlinks.length, 1);
+    const beaconCount = Math.max(Math.ceil(starlinkCount / 11), 1);
+    const starlinkDotTexture = makeSoftDotTexture();
+    const starlinkPositions = new Float32Array(starlinkCount * 3);
+    const beaconPositions = new Float32Array(beaconCount * 3);
+    const starlinkGeometry = new THREE.BufferGeometry();
+    starlinkGeometry.setAttribute("position", new THREE.BufferAttribute(starlinkPositions, 3));
+    const beaconGeometry = new THREE.BufferGeometry();
+    beaconGeometry.setAttribute("position", new THREE.BufferAttribute(beaconPositions, 3));
+    const starlinks = new THREE.Points(
       starlinkGeometry,
-      starlinkMaterial,
-      Math.max(catalog.starlinks.length, 1),
+      new THREE.PointsMaterial({
+        map: starlinkDotTexture,
+        color: "#39fff1",
+        size: 0.075,
+        transparent: true,
+        opacity: 0.95,
+        depthWrite: false,
+      }),
     );
-    group.add(starlinks);
+    const starlinkBeacons = new THREE.Points(
+      beaconGeometry,
+      new THREE.PointsMaterial({
+        map: starlinkDotTexture,
+        color: "#c2fff8",
+        size: 0.12,
+        transparent: true,
+        opacity: 0.95,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    starlinks.frustumCulled = false;
+    starlinkBeacons.frustumCulled = false;
+    group.add(starlinks, starlinkBeacons);
 
-    const dummy = new THREE.Object3D();
     const issGroup = new THREE.Group();
-    const issBody = new THREE.Mesh(
-      new THREE.BoxGeometry(0.12, 0.055, 0.06),
-      new THREE.MeshStandardMaterial({ color: "#f8fbff", emissive: "#ffffff", emissiveIntensity: 0.5 }),
+    issGroup.add(buildIssModel());
+    // Generous invisible click target around the small station geometry.
+    const issHitProxy = new THREE.Mesh(
+      new THREE.SphereGeometry(0.16, 10, 10),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
     );
-    const panelMat = new THREE.MeshStandardMaterial({
-      color: "#1a3146",
-      emissive: "#2f8bff",
-      emissiveIntensity: 0.55,
-      roughness: 0.3,
-    });
-    const leftPanel = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.012, 0.075), panelMat);
-    const rightPanel = leftPanel.clone();
-    leftPanel.position.x = -0.18;
-    rightPanel.position.x = 0.18;
-    const halo = new THREE.Mesh(
-      new THREE.TorusGeometry(0.14, 0.008, 12, 48),
-      new THREE.MeshBasicMaterial({ color: "#ffb34e", transparent: true, opacity: 0.95 }),
-    );
-    halo.rotation.x = Math.PI / 2;
-    issGroup.add(issBody, leftPanel, rightPanel, halo);
+    issGroup.add(issHitProxy);
+    let halo = null;
+    if (sunGlowTexture) {
+      halo = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: sunGlowTexture,
+          color: "#ffc65c",
+          transparent: true,
+          opacity: 0.6,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      halo.scale.set(0.42, 0.42, 1);
+      issGroup.add(halo);
+    }
     group.add(issGroup);
 
     const raycaster = new THREE.Raycaster();
@@ -353,19 +494,23 @@ function OrbitScene({
         });
       }
 
-      const visibleStarlinks = catalog.starlinks;
-      visibleStarlinks.forEach((item, index) => {
+      catalog.starlinks.forEach((item, index) => {
         const position = propagateSatellite(item, now);
-        if (!position) {
-          dummy.position.set(0, -20, 0);
-        } else {
-          dummy.position.set(position.vector.x, position.vector.y, position.vector.z);
+        const x = position ? position.vector.x : 0;
+        const y = position ? position.vector.y : -50;
+        const z = position ? position.vector.z : 0;
+        starlinkPositions[index * 3] = x;
+        starlinkPositions[index * 3 + 1] = y;
+        starlinkPositions[index * 3 + 2] = z;
+        if (index % 11 === 0) {
+          const beaconIndex = Math.floor(index / 11);
+          beaconPositions[beaconIndex * 3] = x;
+          beaconPositions[beaconIndex * 3 + 1] = y;
+          beaconPositions[beaconIndex * 3 + 2] = z;
         }
-        dummy.scale.setScalar(index % 11 === 0 ? 1.8 : 1);
-        dummy.updateMatrix();
-        starlinks.setMatrixAt(index, dummy.matrix);
       });
-      starlinks.instanceMatrix.needsUpdate = true;
+      starlinkGeometry.attributes.position.needsUpdate = true;
+      beaconGeometry.attributes.position.needsUpdate = true;
     }
 
     function projectIss() {
@@ -410,9 +555,11 @@ function OrbitScene({
       // Night layer off = flat fill light so the dark side stays readable.
       ambient.intensity = current.layers.night ? 0.17 : 1.45;
       starlinks.visible = current.layers.starlink;
+      starlinkBeacons.visible = current.layers.starlink;
       starlinkRings.visible = current.layers.starlink;
       issTrail.visible = current.layers.issTrail;
-      halo.scale.setScalar(1 + Math.sin(elapsed * 4) * 0.08);
+      trailGlow.visible = current.layers.issTrail;
+      if (halo) halo.scale.setScalar(0.42 * (1 + Math.sin(elapsed * 4) * 0.1));
       clouds.rotation.y += delta * 0.0045;
 
       if (elapsed - lastSatUpdate > 0.55) {
@@ -498,6 +645,10 @@ function OrbitScene({
       renderer.domElement.removeEventListener("wheel", handleWheel);
       renderer.dispose();
       issTrailGeometry.dispose();
+      trailGlow.geometry.dispose();
+      starlinkGeometry.dispose();
+      beaconGeometry.dispose();
+      starlinkDotTexture?.dispose();
       dayTexture.dispose();
       nightTexture.dispose();
       cloudsTexture.dispose();

@@ -124,17 +124,18 @@ export function headingBetween(from, to) {
   return `${dLat >= 0 ? "N" : "S"}${dLon >= 0 ? "E" : "W"}`;
 }
 
-export function sampleOrbitTrack(item, date, samples = 160) {
+export function sampleOrbitTrack(item, date, samples = 160, trailing = false) {
   const periodMinutes =
     item.kind === "demo"
       ? item.periodMinutes
       : item.satrec?.no
         ? (2 * Math.PI) / item.satrec.no
         : 92.8;
+  const startMs = trailing ? date.getTime() - periodMinutes * 60000 : date.getTime();
   const points = [];
 
   for (let index = 0; index <= samples; index += 1) {
-    const sampleDate = new Date(date.getTime() + (index / samples) * periodMinutes * 60000);
+    const sampleDate = new Date(startMs + (index / samples) * periodMinutes * 60000);
     const position = propagateSatellite(item, sampleDate);
     if (position) points.push(position.vector);
   }
