@@ -6,6 +6,14 @@ A collection of open source tools and experiments by [Upcurious](https://upcurio
 
 ## Projects
 
+### [Orbit Garden](orbit-garden/)
+
+A cinematic orbital playground. Watch a stylized Earth, track the ISS, toggle a Starlink shell, speed up time, and play a quick challenge to find the ISS before it crosses the night side.
+
+**Stack:** Vite, React 19, Three.js, satellite.js, lucide-react
+
+---
+
 ### [Gradient](gradient/)
 
 A color perception game. Each round shows a grid of nearly identical tiles with exactly one odd tile — find it before you run out of lives. Features a difficulty ramp, speed and streak bonuses, local high score persistence, and a shareable result card.

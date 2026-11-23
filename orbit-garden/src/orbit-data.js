@@ -201,6 +201,34 @@ export function sunDirection(date) {
   return unitVectorFromLatLon(sun.lat, sun.lon);
 }
 
+// Sub-lunar point from a truncated lunar ephemeris (largest longitude/latitude
+// terms only) — accurate to a degree or two, which is plenty for scenery. The
+// scene lights the moon with the same sun as Earth, so the phase is real.
+export function moonPosition(date) {
+  const days = (date.getTime() - Date.UTC(2000, 0, 1, 12)) / 86400000;
+  const rad = Math.PI / 180;
+  const meanLongitude = (218.316 + 13.176396 * days) * rad;
+  const meanAnomaly = (134.963 + 13.064993 * days) * rad;
+  const latitudeArgument = (93.272 + 13.22935 * days) * rad;
+  const eclipticLongitude = meanLongitude + 6.289 * rad * Math.sin(meanAnomaly);
+  const eclipticLatitude = 5.128 * rad * Math.sin(latitudeArgument);
+  const distanceKm = 385001 - 20905 * Math.cos(meanAnomaly);
+  const obliquity = (23.439 - 0.0000004 * days) * rad;
+  const declination = Math.asin(
+    Math.sin(eclipticLatitude) * Math.cos(obliquity) +
+      Math.cos(eclipticLatitude) * Math.sin(obliquity) * Math.sin(eclipticLongitude),
+  );
+  const rightAscension = Math.atan2(
+    Math.sin(eclipticLongitude) * Math.cos(obliquity) -
+      Math.tan(eclipticLatitude) * Math.sin(obliquity),
+    Math.cos(eclipticLongitude),
+  );
+  const gmst = satellite.gstime(date);
+  let lon = (rightAscension - gmst) * (180 / Math.PI);
+  lon = ((lon + 540) % 360) - 180;
+  return { lat: declination * (180 / Math.PI), lon, distanceKm };
+}
+
 // Cylindrical umbra test: behind the terminator plane and inside Earth's shadow column.
 export function isInShadow(item, date) {
   const position = propagateSatellite(item, date);

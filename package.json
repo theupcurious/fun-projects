@@ -5,6 +5,7 @@
   "scripts": {
     "dev:gradient": "npm run dev --prefix gradient",
     "dev:og-previewer": "npm run dev --prefix og-previewer",
+    "dev:orbit-garden": "npm run dev --prefix orbit-garden",
     "dev:vibe": "npm run dev --prefix vibe"
   }
 }
