@@ -1,0 +1,2270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Roost — Strategic Brief &amp; Product Design Document</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ground: #F5F1E8;
+      --ground-subtle: #EFEADD;
+      --surface: #FCFAF6;
+      --surface-elevated: #FFFFFF;
+      --surface-inset: #ECE6D7;
+      --ink: #121D1B;
+      --pine: #113E39;
+      --pine-dark: #0A2724;
+      --pine-soft: #1E5C54;
+      --pine-tint: #E8F2EF;
+      --amber: #D18F24;
+      --amber-soft: #F4E8D0;
+      --coral: #D45D36;
+      --coral-soft: #FAEAE4;
+      --body: #2B3330;
+      --muted: #646B63;
+      --hair: #DCD4C2;
+      --hair-strong: #C4B9A2;
+      --table-head: #113E39;
+      --table-alt: #F4EFE3;
+      --callout-bg: #F0EADB;
+      --accent-blue: #2B6CB0;
+      --accent-blue-soft: #EBF4FF;
+      --serif: 'Fraunces', Georgia, 'Iowan Old Style', serif;
+      --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+      --shadow-sm: 0 1px 3px rgba(18, 29, 27, 0.05), 0 1px 2px rgba(18, 29, 27, 0.03);
+      --shadow-md: 0 4px 12px rgba(18, 29, 27, 0.07), 0 1px 3px rgba(18, 29, 27, 0.04);
+      --shadow-lg: 0 12px 28px rgba(18, 29, 27, 0.1), 0 2px 6px rgba(18, 29, 27, 0.05);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+      --radius-xl: 24px;
+    }
+
+    [data-theme="dark"] {
+      --ground: #0D1413;
+      --ground-subtle: #141C1A;
+      --surface: #172220;
+      --surface-elevated: #1F2D2A;
+      --surface-inset: #111918;
+      --ink: #F0ECE1;
+      --pine: #75CCB3;
+      --pine-dark: #58B399;
+      --pine-soft: #91DEC8;
+      --pine-tint: #142824;
+      --amber: #E8B452;
+      --amber-soft: #2B2414;
+      --coral: #E87E5B;
+      --coral-soft: #2C1A14;
+      --body: #D3CDC0;
+      --muted: #959D94;
+      --hair: #263431;
+      --hair-strong: #364844;
+      --table-head: #1B2B28;
+      --table-alt: #131E1C;
+      --callout-bg: #162421;
+      --accent-blue: #63B3ED;
+      --accent-blue-soft: #172738;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --ground: #0D1413;
+        --ground-subtle: #141C1A;
+        --surface: #172220;
+        --surface-elevated: #1F2D2A;
+        --surface-inset: #111918;
+        --ink: #F0ECE1;
+        --pine: #75CCB3;
+        --pine-dark: #58B399;
+        --pine-soft: #91DEC8;
+        --pine-tint: #142824;
+        --amber: #E8B452;
+        --amber-soft: #2B2414;
+        --coral: #E87E5B;
+        --coral-soft: #2C1A14;
+        --body: #D3CDC0;
+        --muted: #959D94;
+        --hair: #263431;
+        --hair-strong: #364844;
+        --table-head: #1B2B28;
+        --table-alt: #131E1C;
+        --callout-bg: #162421;
+        --accent-blue: #63B3ED;
+        --accent-blue-soft: #172738;
+        --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+        --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+        --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.5);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--ground);
+      color: var(--body);
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.68;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Top Floating Navigation Bar */
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(245, 241, 232, 0.88);
+      border-bottom: 1px solid var(--hair);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    [data-theme="dark"] .top-nav {
+      background: rgba(13, 20, 19, 0.88);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .top-nav {
+        background: rgba(13, 20, 19, 0.88);
+      }
+    }
+    .top-nav-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--pine);
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: 19px;
+      letter-spacing: -0.02em;
+    }
+    .nav-brand-badge {
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      background: var(--pine-tint);
+      color: var(--pine-soft);
+      padding: 3px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+      border: 1px solid rgba(17, 62, 57, 0.15);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+    }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      transition: color 0.15s ease;
+    }
+    .nav-links a:hover {
+      color: var(--pine);
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .theme-toggle-btn {
+      background: var(--surface);
+      border: 1px solid var(--hair-strong);
+      color: var(--body);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-family: var(--sans);
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+    .theme-toggle-btn:hover {
+      border-color: var(--pine);
+      color: var(--pine);
+    }
+
+    .page {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 0 28px 120px;
+    }
+
+    /* ---- Cover Section ---- */
+    .cover {
+      text-align: center;
+      padding: 80px 0 64px;
+      border-bottom: 1px solid var(--hair);
+      margin-bottom: 56px;
+      position: relative;
+    }
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+    .cover h1 {
+      font-family: var(--serif);
+      font-weight: 800;
+      color: var(--pine);
+      font-size: clamp(52px, 9vw, 84px);
+      line-height: 0.96;
+      letter-spacing: -0.03em;
+      margin: 0 0 20px;
+      text-wrap: balance;
+    }
+    .cover .rule {
+      width: 60px;
+      height: 3px;
+      background: var(--amber);
+      margin: 24px auto;
+      border: 0;
+      border-radius: 2px;
+    }
+    .cover .sub {
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: clamp(20px, 3.5vw, 27px);
+      color: var(--body);
+      max-width: 32ch;
+      margin: 0 auto 20px;
+      line-height: 1.35;
+      text-wrap: balance;
+    }
+    .cover .caption {
+      font-size: 15px;
+      color: var(--muted);
+      max-width: 66ch;
+      margin: 0 auto 32px;
+      line-height: 1.6;
+    }
+    .meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 24px;
+    }
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--hair);
+      color: var(--body);
+    }
+    .meta-pill.highlight {
+      background: var(--pine-tint);
+      border-color: rgba(17, 62, 57, 0.25);
+      color: var(--pine);
+      font-weight: 700;
+    }
+    .verdict-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 36px;
+      padding: 10px 22px;
+      border: 1.5px solid var(--amber);
+      border-radius: 999px;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--pine);
+      background: var(--callout-bg);
+      box-shadow: var(--shadow-sm);
+    }
+    .verdict-chip b { color: var(--coral); }
+
+    /* ---- Executive Summary Callout Box ---- */
+    .exec-summary-card {
+      background: linear-gradient(135deg, var(--surface-elevated), var(--surface));
+      border: 1.5px solid var(--hair-strong);
+      border-radius: var(--radius-lg);
+      padding: 32px 36px;
+      margin: 0 0 54px;
+      box-shadow: var(--shadow-md);
+    }
+    .exec-summary-card h3 {
+      font-family: var(--serif);
+      font-size: 24px;
+      color: var(--pine);
+      margin: 0 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .exec-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-top: 22px;
+      padding-top: 20px;
+      border-top: 1px solid var(--hair);
+    }
+    @media (max-width: 768px) {
+      .exec-summary-grid { grid-template-columns: 1fr; }
+    }
+    .exec-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .exec-item-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--amber);
+      font-weight: 700;
+    }
+    .exec-item-val {
+      font-family: var(--serif);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--pine);
+    }
+    .exec-item-desc {
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* ---- Running Head & Headings ---- */
+    .runhead {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    h2.section {
+      font-family: var(--serif);
+      color: var(--pine);
+      font-size: clamp(28px, 4.5vw, 42px);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      margin: 0 0 8px;
+      text-wrap: balance;
+    }
+    .section-sub {
+      font-family: var(--serif);
+      font-style: italic;
+      color: var(--muted);
+      font-size: 18px;
+      margin: 0 0 28px;
+    }
+    h3.num {
+      font-family: var(--serif);
+      color: var(--pine);
+      font-size: 26px;
+      margin: 0 0 8px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--amber);
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    h3.num .section-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: var(--muted);
+      border: 1px solid var(--hair-strong);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    section { margin-bottom: 68px; }
+    .block { margin-top: 40px; }
+    p { margin: 0 0 16px; max-width: 74ch; }
+    p.lead { font-size: 17.5px; line-height: 1.65; max-width: 76ch; color: var(--ink); }
+    strong { color: var(--ink); font-weight: 700; }
+    em.pine { color: var(--pine-soft); font-style: italic; font-weight: 600; }
+
+    /* ---- Tags & Pills ---- */
+    .tag {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      vertical-align: middle;
+      margin-left: 6px;
+    }
+    .tag.data { background: var(--pine); color: #F5F1E8; }
+    .tag.model { background: transparent; color: var(--coral); border: 1px solid var(--coral); }
+    .tag.benchmark { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber); }
+
+    /* ---- Tables ---- */
+    .tablewrap {
+      overflow-x: auto;
+      margin: 20px 0 24px;
+      background: var(--surface);
+      border: 1px solid var(--hair);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14.5px;
+      min-width: 580px;
+    }
+    th {
+      background: var(--table-head);
+      color: #F5F1E8;
+      text-align: left;
+      padding: 13px 18px;
+      font-family: var(--sans);
+      font-size: 11.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    td {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--hair);
+      vertical-align: middle;
+    }
+    tbody tr:nth-child(even) { background: var(--table-alt); }
+    tbody tr:last-child td { border-bottom: none; }
+    .waterfall td:first-child { color: var(--ink); font-weight: 600; }
+    .waterfall td:nth-child(2) { color: var(--muted); font-size: 13.5px; }
+    .waterfall td:last-child {
+      font-family: var(--serif);
+      color: var(--pine);
+      font-size: 20px;
+      font-weight: 700;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    /* ---- Callouts ---- */
+    .callout {
+      background: var(--callout-bg);
+      border-left: 4px solid var(--amber);
+      padding: 20px 24px;
+      margin: 28px 0;
+      font-size: 15.5px;
+      line-height: 1.62;
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      box-shadow: var(--shadow-sm);
+    }
+    .callout.coral { border-left-color: var(--coral); background: var(--coral-soft); }
+    .callout.pine { border-left-color: var(--pine); background: var(--pine-tint); }
+    .callout p { margin: 0; max-width: none; }
+    .callout .lbl { color: var(--pine); font-weight: 700; display: block; margin-bottom: 4px; }
+    .callout.coral .lbl { color: var(--coral); }
+
+    /* ---- Card Grids ---- */
+    .grid { display: grid; gap: 18px; margin: 26px 0; }
+    .grid.two { grid-template-columns: repeat(2, 1fr); }
+    .grid.three { grid-template-columns: repeat(3, 1fr); }
+    .grid.four { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 820px) {
+      .grid.three, .grid.four { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .grid.two, .grid.three, .grid.four { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--hair);
+      border-radius: var(--radius-md);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+    .card h4 {
+      font-family: var(--serif);
+      color: var(--pine);
+      font-size: 19px;
+      margin: 0 0 8px;
+      letter-spacing: -0.01em;
+    }
+    .card p { font-size: 14.5px; margin: 0; max-width: none; color: var(--body); line-height: 1.55; }
+    .card .kick {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--amber);
+      font-weight: 700;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    /* ---- Product Engine Layers ---- */
+    .engine-layers {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin: 28px 0;
+    }
+    .layer-card {
+      background: var(--surface);
+      border: 1px solid var(--hair);
+      border-radius: var(--radius-lg);
+      padding: 26px 28px;
+      display: grid;
+      grid-template-columns: 70px 1fr 220px;
+      gap: 24px;
+      align-items: center;
+      box-shadow: var(--shadow-sm);
+    }
+    @media (max-width: 860px) {
+      .layer-card { grid-template-columns: 60px 1fr; }
+      .layer-badge-col { grid-column: 2; margin-top: 10px; }
+    }
+    @media (max-width: 580px) {
+      .layer-card { grid-template-columns: 1fr; }
+      .layer-badge-col { grid-column: 1; }
+    }
+    .layer-num {
+      font-family: var(--serif);
+      font-size: 48px;
+      font-weight: 800;
+      color: var(--amber);
+      line-height: 1;
+      text-align: center;
+    }
+    .layer-content h4 {
+      font-family: var(--serif);
+      font-size: 21px;
+      color: var(--pine);
+      margin: 0 0 6px;
+    }
+    .layer-content p {
+      font-size: 14.5px;
+      margin: 0;
+      color: var(--body);
+      max-width: none;
+    }
+    .layer-role {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--coral);
+      font-weight: 700;
+      display: block;
+      margin-bottom: 4px;
+    }
+    .layer-badge-col {
+      background: var(--surface-inset);
+      border: 1px solid var(--hair);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      font-size: 12.5px;
+    }
+    .layer-badge-col .label {
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .layer-badge-col .val {
+      font-weight: 700;
+      color: var(--pine);
+    }
+
+    /* ---- Interactive UI Mockup Showcase ---- */
+    .mockup-showcase-container {
+      background: var(--surface);
+      border: 1.5px solid var(--hair-strong);
+      border-radius: var(--radius-xl);
+      padding: 32px;
+      margin: 36px 0;
+      box-shadow: var(--shadow-lg);
+    }
+    .mockup-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--hair);
+    }
+    .mockup-header-title {
+      font-family: var(--serif);
+      font-size: 22px;
+      color: var(--pine);
+      font-weight: 700;
+      margin: 0;
+    }
+    .mockup-tabs {
+      display: flex;
+      background: var(--surface-inset);
+      padding: 4px;
+      border-radius: 999px;
+      gap: 4px;
+      border: 1px solid var(--hair);
+      overflow-x: auto;
+      max-width: 100%;
+    }
+    .mockup-tab-btn {
+      background: transparent;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      font-family: var(--sans);
+    }
+    .mockup-tab-btn.active {
+      background: var(--surface-elevated);
+      color: var(--pine);
+      box-shadow: var(--shadow-sm);
+      font-weight: 700;
+    }
+    .mockup-tab-content {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+    .mockup-tab-content.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Device Frames (iPhone style & Desktop/Tablet style) */
+    .phone-mockup-wrapper {
+      max-width: 420px;
+      margin: 0 auto;
+      background: #1C2422;
+      padding: 12px;
+      border-radius: 44px;
+      box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.4), 0 0 0 2px #33403D;
+    }
+    .phone-mockup-screen {
+      background: var(--ground);
+      border-radius: 34px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      font-size: 13.5px;
+      color: var(--body);
+      position: relative;
+      border: 1px solid rgba(0,0,0,0.1);
+    }
+    [data-theme="dark"] .phone-mockup-screen {
+      background: #121A18;
+    }
+    .phone-status-bar {
+      padding: 12px 20px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .phone-notch {
+      width: 110px;
+      height: 22px;
+      background: #1C2422;
+      border-radius: 0 0 14px 14px;
+      margin: -12px auto 0;
+    }
+    .app-screen-body {
+      padding: 16px 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-height: 580px;
+      overflow-y: auto;
+    }
+
+    /* App UI Components */
+    .app-header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .app-avatar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .app-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--pine);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 12px;
+      border: 2px solid var(--surface-elevated);
+    }
+    .app-avatar.child1 { background: var(--coral); }
+    .app-avatar.child2 { background: var(--amber); }
+
+    .app-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .app-badge.green { background: var(--pine-tint); color: var(--pine); }
+    .app-badge.amber { background: var(--amber-soft); color: var(--amber); }
+    .app-badge.coral { background: var(--coral-soft); color: var(--coral); }
+
+    .app-card {
+      background: var(--surface-elevated);
+      border: 1px solid var(--hair);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .app-timeline-node {
+      position: relative;
+      padding-left: 24px;
+      border-left: 2px solid var(--hair-strong);
+      margin-left: 8px;
+      padding-bottom: 18px;
+    }
+    .app-timeline-node:last-child {
+      border-left-color: transparent;
+      padding-bottom: 0;
+    }
+    .app-timeline-dot {
+      position: absolute;
+      left: -7px;
+      top: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--pine);
+      border: 2px solid var(--surface-elevated);
+    }
+    .app-timeline-dot.nap { background: var(--amber); }
+    .app-timeline-dot.pivot { background: var(--coral); }
+
+    .app-quick-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .app-btn-pill {
+      background: var(--surface-inset);
+      border: 1px solid var(--hair);
+      padding: 8px 6px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+      color: var(--body);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .app-btn-pill:hover {
+      background: var(--pine-tint);
+      color: var(--pine);
+      border-color: var(--pine);
+    }
+
+    /* Desktop Tablet Mockup for Big Trip */
+    .tablet-mockup-wrapper {
+      width: 100%;
+      background: #1C2422;
+      padding: 16px;
+      border-radius: 28px;
+      box-shadow: var(--shadow-lg);
+    }
+    .tablet-mockup-screen {
+      background: var(--ground);
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(0,0,0,0.15);
+      display: flex;
+      flex-direction: column;
+    }
+    [data-theme="dark"] .tablet-mockup-screen { background: #121A18; }
+    .tablet-topbar {
+      background: var(--surface-elevated);
+      border-bottom: 1px solid var(--hair);
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .tablet-grid-layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: 520px;
+    }
+    @media (max-width: 780px) {
+      .tablet-grid-layout { grid-template-columns: 1fr; }
+    }
+    .tablet-sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--hair);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .tablet-main-content {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    /* ---- Scorecard ---- */
+    .score { display: grid; gap: 0; margin: 26px 0; border-top: 1px solid var(--hair-strong); }
+    .score-row {
+      display: grid;
+      grid-template-columns: 200px 110px 1fr;
+      gap: 18px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--hair);
+      align-items: baseline;
+    }
+    @media (max-width: 680px) {
+      .score-row { grid-template-columns: 1fr; gap: 6px; }
+    }
+    .score-row .dim { font-weight: 700; color: var(--ink); font-size: 15px; }
+    .score-row .grade {
+      font-family: var(--serif);
+      font-size: 20px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .g-hi { color: var(--pine); }
+    .g-mid { color: var(--amber); }
+    .g-lo { color: var(--coral); }
+    .score-row .note { font-size: 14.5px; color: var(--body); line-height: 1.5; }
+
+    /* ---- Pre-Mortem Table ---- */
+    .risk-card {
+      background: var(--surface);
+      border-left: 4px solid var(--coral);
+      border-top: 1px solid var(--hair);
+      border-right: 1px solid var(--hair);
+      border-bottom: 1px solid var(--hair);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+    }
+    .risk-card h5 {
+      font-family: var(--serif);
+      font-size: 16.5px;
+      color: var(--pine);
+      margin: 0 0 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .risk-card p { font-size: 13.5px; margin: 0; color: var(--body); }
+    .risk-card .mitigation {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--hair);
+      color: var(--pine-soft);
+      font-weight: 600;
+    }
+
+    /* ---- Sources & Footnotes ---- */
+    .sources {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--hair);
+      max-width: none;
+    }
+    .sources b { color: var(--body); }
+
+    a { color: var(--coral); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+    /* Print styling */
+    @media print {
+      .top-nav, .theme-toggle-btn, .mockup-tabs { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+      .page { max-width: 100% !important; padding: 0 !important; }
+      .card, .layer-card, .exec-summary-card, .mockup-showcase-container {
+        break-inside: avoid;
+        box-shadow: none !important;
+        border: 1px solid #ccc !important;
+      }
+    }
+    /* ---- Product simulator v2: coherent flow and accessible controls ---- */
+    .simulator-shell { max-width: 980px; margin: 0 auto; }
+    .mockup-tabs { scrollbar-width: thin; }
+    .mockup-tab-btn { min-height: 44px; padding: 10px 16px; }
+    .mockup-tab-btn:focus-visible, .sim-button:focus-visible, .sim-choice:focus-visible,
+    .sim-field select:focus-visible, .sim-check input:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+    .mockup-tab-content[hidden] { display: none !important; }
+    .sim-eyebrow { font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    .sim-title { font-family: var(--serif); color: var(--pine); font-size: 21px; margin: 3px 0 0; }
+    .sim-copy { color: var(--body); font-size: 12.5px; line-height: 1.45; margin: 5px 0 0; }
+    .sim-progress { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; }
+    .sim-progress-line { height: 4px; border-radius: 99px; background: var(--hair); flex: 1; overflow: hidden; }
+    .sim-progress-line span { display: block; height: 100%; background: var(--pine); border-radius: inherit; }
+    .sim-form, .sim-field { display: grid; gap: 12px; }
+    .sim-field { gap: 6px; }
+    .sim-field label, .sim-label { color: var(--ink); font-size: 12px; font-weight: 700; }
+    .sim-field select { width: 100%; min-height: 44px; border: 1px solid var(--hair-strong); border-radius: 10px; background: var(--surface-elevated); color: var(--body); padding: 0 12px; font: 600 13px var(--sans); }
+    .sim-choice-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+    .sim-choice { min-height: 44px; border: 1px solid var(--hair-strong); border-radius: 10px; background: var(--surface-elevated); color: var(--body); font: 700 12px var(--sans); cursor: pointer; padding: 8px; }
+    .sim-choice[aria-pressed="true"] { background: var(--pine-tint); color: var(--pine); border-color: var(--pine); }
+    .sim-check { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; background: var(--surface-inset); border: 1px solid var(--hair); border-radius: 10px; padding: 10px 12px; }
+    .sim-check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--pine); }
+    .sim-check span { font-size: 12px; color: var(--body); line-height: 1.35; }
+    .sim-trust { border-left: 3px solid var(--pine); padding: 8px 10px; background: var(--pine-tint); border-radius: 0 8px 8px 0; color: var(--pine); font-size: 11.5px; }
+    .sim-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .sim-button { min-height: 44px; border-radius: 10px; padding: 10px 14px; border: 1px solid var(--hair-strong); background: var(--surface-elevated); color: var(--pine); font: 700 12.5px var(--sans); cursor: pointer; }
+    .sim-button.primary { background: var(--pine); border-color: var(--pine); color: #fff; }
+    .sim-button.subtle { background: transparent; }
+    .sim-button:disabled { opacity: .55; cursor: not-allowed; }
+    .sim-summary-bar { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--hair); border-radius: 10px; background: var(--surface-elevated); font-size: 11.5px; color: var(--body); }
+    .sim-summary-bar span { padding-right: 8px; border-right: 1px solid var(--hair-strong); }
+    .sim-summary-bar span:last-child { border-right: 0; }
+    .sim-event { display: grid; grid-template-columns: 50px 1fr; gap: 10px; }
+    .sim-time { font: 700 10px var(--mono); color: var(--muted); padding-top: 12px; }
+    .sim-event-card { border-left: 4px solid var(--pine); }
+    .sim-event-card.nap { border-left-color: var(--amber); background: var(--amber-soft); }
+    .sim-event-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+    .sim-event-head strong { color: var(--ink); font-size: 13px; }
+    .sim-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 7px; color: var(--muted); font-size: 11px; }
+    .sim-inline-status { padding: 10px 12px; background: var(--pine-tint); border-radius: 9px; color: var(--pine); font-weight: 700; font-size: 12px; }
+    .sim-evidence-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .sim-evidence { padding: 11px; border: 1px solid var(--hair); border-radius: 10px; background: var(--surface-elevated); }
+    .sim-evidence .label { font: 700 10px var(--mono); text-transform: uppercase; color: var(--muted); }
+    .sim-evidence strong { display: block; margin-top: 4px; color: var(--ink); font-size: 12.5px; }
+    .sim-source { display: grid; gap: 7px; border: 1px solid var(--pine); background: var(--pine-tint); border-radius: 10px; padding: 12px; }
+    .sim-source-row { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; }
+    .sim-before-after { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .sim-state-card { padding: 12px; border: 1px solid var(--hair); border-radius: 10px; background: var(--surface-elevated); }
+    .sim-state-card.after { border-color: var(--pine); background: var(--pine-tint); }
+    .sim-state-card strong { display: block; color: var(--ink); margin-bottom: 5px; font-size: 12px; }
+    .sim-state-card p { margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--body); }
+    .sim-later-layout { display: grid; grid-template-columns: .8fr 1.2fr; gap: 16px; padding: 22px; }
+    .sim-later-card { padding: 16px; border: 1px solid var(--hair); border-radius: 12px; background: var(--surface-elevated); }
+    .sim-later-card h5 { margin: 0 0 6px; font: 700 15px var(--serif); color: var(--pine); }
+    .sim-later-card p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--body); }
+    .sim-note { color: var(--muted); font-size: 11px; line-height: 1.45; }
+    @media (max-width: 680px) {
+      .mockup-showcase-container { padding: 18px 12px; }
+      .mockup-header { align-items: flex-start; }
+      .mockup-tabs { width: 100%; }
+      .phone-mockup-wrapper { padding: 8px; border-radius: 34px; }
+      .phone-mockup-screen { border-radius: 27px; }
+      .app-screen-body { padding: 14px 16px 22px; }
+      .sim-before-after, .sim-later-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- FLOATING TOP NAVIGATION -->
+  <nav class="top-nav">
+    <div class="top-nav-inner">
+      <a href="#" class="nav-brand">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--amber)"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        Roost
+        <span class="nav-brand-badge">Strategy Brief &amp; Design Spec</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#market">Market</a></li>
+        <li><a href="#whynow">Why Now</a></li>
+        <li><a href="#competition">Moat</a></li>
+        <li><a href="#product">Architecture</a></li>
+        <li><a href="#mockups">UI Mockups</a></li>
+        <li><a href="#gtm">GTM &amp; Economics</a></li>
+        <li><a href="#verdict">Verdict</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button id="themeToggle" class="theme-toggle-btn" aria-label="Toggle Theme">
+          <span id="themeIcon">🌓</span> Theme
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="page">
+
+    <!-- COVER -->
+    <header class="cover">
+      <div class="eyebrow">Investment &amp; Product Strategy Memo · August 2026</div>
+      <h1>Roost</h1>
+      <hr class="rule" />
+      <p class="sub">The AI Family Planner — mastering weekends at home to unlock the big trips away</p>
+      <p class="caption">A validation-stage strategy for proving that families will repeatedly use—and pay for—a trustworthy, constraint-aware local planning product before Roost expands into travel.</p>
+
+      <div class="meta-pills">
+        <span class="meta-pill highlight">🎯 Stage: Validation Concept</span>
+        <span class="meta-pill">📍 Beachhead: Singapore</span>
+        <span class="meta-pill">👶 Target: Families with Kids Ages 1–6</span>
+        <span class="meta-pill">⚡ Model: Free Weekly Utility → Paid Membership</span>
+      </div>
+
+      <div>
+        <div class="verdict-chip">Verdict:&nbsp;<b>Validate the weekend wedge before funding the travel thesis</b></div>
+      </div>
+    </header>
+
+    <!-- EXECUTIVE SUMMARY CARD -->
+    <div class="exec-summary-card">
+      <h3>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--amber)"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        Executive Summary: The Testable Bet
+      </h3>
+      <p>Parents of young children routinely assemble weekend plans from weather apps, maps, venue pages, local newsletters, group chats, and memory. Generic discovery tools can find a playground or restaurant; they rarely construct a realistic day around naps, driving limits, stroller access, sibling pacing, bathrooms, meals, and a credible fallback.</p>
+      <p>Roost's strongest strategic idea is to solve <em>"What can our family actually do this Saturday?"</em> before attempting to monetize annual vacations. A useful weekly product can earn trust, learn constraints, and create first-party outcome data. The travel business is an option unlocked by retention—not an assumption embedded in the base case.</p>
+
+      <div class="exec-summary-grid">
+        <div class="exec-item">
+          <span class="exec-item-label">Initial Job</span>
+          <span class="exec-item-val">A Saturday That Works</span>
+          <span class="exec-item-desc">Two realistic weekend options, verified logistics, and a weather-proof fallback in under a minute.</span>
+        </div>
+        <div class="exec-item">
+          <span class="exec-item-label">Potential Moat</span>
+          <span class="exec-item-val">Verified Outcome Data</span>
+          <span class="exec-item-desc">First-party amenity verification plus feedback on whether a plan worked for a specific family profile.</span>
+        </div>
+        <div class="exec-item">
+          <span class="exec-item-label">Sequence</span>
+          <span class="exec-item-val">Utility → Retention → Payment</span>
+          <span class="exec-item-desc">Prove repeated local use, then paid membership, then test whether accumulated trust transfers to travel.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1. MARKET SIZING -->
+    <section id="market" class="block">
+      <div class="runhead">01 · Market Sizing &amp; Monetization Reality</div>
+      <h3 class="num">
+        Bottom-Up Opportunity Model
+        <span class="section-tag">Economics</span>
+      </h3>
+      <p class="lead">Roost should be sized from reachable households, activation, retention, paid conversion, and observed booking behavior—not from global travel GMV. The market is large enough to test; willingness to pay and local data quality are the binding uncertainties.</p>
+
+      <div class="tablewrap">
+        <table class="waterfall">
+          <thead>
+            <tr>
+              <th>Layer</th>
+              <th>Definition &amp; Evidence</th>
+              <th>Current Read</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Singapore Resident Households</strong> <span class="tag data">Data</span></td>
+              <td>SingStat reports 1.487M resident households in 2025. This is an upper bound; the launch segment is married-couple and lone-parent households whose youngest child is age 6 or below.</td>
+              <td>1.487M upper bound</td>
+            </tr>
+            <tr>
+              <td><strong>Family Travel Demand</strong> <span class="tag data">Data</span></td>
+              <td>Singapore households with a youngest child aged 6 or below spent an average S$1,476 per month on transport in 2023, according to SingStat. This supports the intensity of family logistics—not willingness to pay for Roost.</td>
+              <td>High logistics burden</td>
+            </tr>
+            <tr>
+              <td><strong>Initial Customer Profile</strong> <span class="tag model">Modeled</span></td>
+              <td>Singapore households with at least one child aged 1–6 that seek activities at least twice monthly and face meaningful nap, weather, transit, stroller, or sibling constraints.</td>
+              <td>Measure locally</td>
+            </tr>
+            <tr>
+              <td><strong>Subscription TAM</strong> <span class="tag model">Modeled</span></td>
+              <td>Qualified Singapore households × proven annual ARPU. Do not publish a value until the age-qualified household count, reachable launch segment, and real paid offer are validated.</td>
+              <td>Not yet earned</td>
+            </tr>
+            <tr>
+              <td><strong>Singapore Beachhead</strong> <span class="tag model">Modeled</span></td>
+              <td>Launch across one dense central corridor—Botanic Gardens, Bukit Timah, Novena, Bishan, and the city centre—using a 30-minute public-transit or car journey as the planning boundary.</td>
+              <td>One connected corridor</td>
+            </tr>
+            <tr>
+              <td><strong>Paid Membership Case</strong> <span class="tag model">Modeled</span></td>
+              <td>Activated households × observed paid conversion × tested S$49–S$79 annual price. Separate free registrations, activated families, retained families, and payers.</td>
+              <td>Primary experiment</td>
+            </tr>
+            <tr>
+              <td><strong>Travel Upside</strong> <span class="tag model">Option</span></td>
+              <td>Completed bookings influenced × booking value × contracted commission. Exclude affiliate revenue from the base case until attribution and completion are observed.</td>
+              <td>Post-retention option</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout coral">
+        <p><span class="lbl">Economic discipline:</span> Global parenting subscriptions show that some parents pay for frequent, measurable routine support. They do not prove equivalent willingness to pay for activity discovery in Singapore. Roost must test a Singapore-dollar offer after families experience several successful weekends, while treating affiliate revenue as upside rather than the foundation.</p>
+      </div>
+
+      <!-- Unit Economics Table -->
+      <h4 style="font-family:var(--serif); color:var(--pine); font-size:20px; margin: 30px 0 12px;">Economics That Must Be Proven</h4>
+      <div class="grid three">
+        <div class="card">
+          <span class="kick">Acquisition</span>
+          <h4>Channel-Level CAC</h4>
+          <p>Measure referral, publisher partnership, venue, parent-group, and paid acquisition separately. Private sharing is useful only when it creates attributable new activation.</p>
+        </div>
+        <div class="card">
+          <span class="kick">Retention</span>
+          <h4>Cohort Before LTV</h4>
+          <p>Do not assume 3.2 years of retention. Measure six-week, three-month, and annual renewal cohorts before publishing an LTV or payback ratio.</p>
+        </div>
+        <div class="card">
+          <span class="kick">Cost to Serve</span>
+          <h4>Fully Loaded COGS</h4>
+          <p>Include maps and place APIs, weather, verification operations, support, moderation, refunds, and AI—not inference cost alone.</p>
+        </div>
+      </div>
+
+      <p class="sources"><b>Sources &amp; Methodology:</b> <a href="https://www.singstat.gov.sg/publications/reference/ebook/households/households">Singapore Department of Statistics, Households 2025</a>; <a href="https://www.singstat.gov.sg/-/media/files/publications/reference/newsletter/ssn125.ashx">SingStat analysis of households with young children</a>; <a href="https://www.revenuecat.com/state-of-subscription-apps-2026-utilities">RevenueCat State of Subscription Apps 2026</a>. All Roost revenue values remain hypotheses until tested against activated Singapore cohorts.</p>
+    </section>
+
+    <!-- 2. WHY NOW -->
+    <section id="whynow">
+      <div class="runhead">02 · Macro Shifts &amp; Technical Unlocks</div>
+      <h3 class="num">
+        Why Now — The Four Converging Tailwinds
+        <span class="section-tag">Market Timing</span>
+      </h3>
+      <p class="lead">Roost is newly practical because itinerary generation is cheap, structured constraint handling is accessible, and families already plan through fragmented digital channels. The timing improves feasibility; it does not remove the need for verified local data or create automatic defensibility.</p>
+
+      <div class="grid two">
+        <div class="card">
+          <span class="kick">Tailwind 01 · Unresolved Detail</span>
+          <h4>"Kid friendly" remains too coarse</h4>
+          <p>Large platforms hold extensive inventory, routing, hours, reviews, and booking data, but their family filters rarely express a specific household's nap, pacing, stroller, sensory, meal, and sibling constraints. Roost must win on trusted synthesis—not claim incumbents lack data.</p>
+        </div>
+        <div class="card">
+          <span class="kick">Tailwind 02 · Lower Build Cost</span>
+          <h4>AI makes generation cheap; rules make it reliable</h4>
+          <p>Frontier models can interpret messy preferences and explain recommendations, while deterministic rules enforce nap locks, travel limits, venue duration, and fallback requirements. The system should measure constraint violations rather than describe any model as flawless.</p>
+        </div>
+        <div class="card">
+          <span class="kick">Tailwind 03 · Adjacent Willingness to Pay</span>
+          <h4>Parents pay for repeated, measurable relief</h4>
+          <p>Huckleberry's current paid tiers show that parents can spend roughly $69–$120 per year on routine support. Roost must still prove that a successful weekend plan produces comparable recurring value rather than one-time discovery value.</p>
+        </div>
+        <div class="card">
+          <span class="kick">Tailwind 04 · Fragmented Workflow</span>
+          <h4>Useful sources exist, but planning is manual</h4>
+          <p>Local publishers, Maps, venue sites, Reddit, WhatsApp, and Instagram all contribute useful signals. Roost's opportunity is to turn those fragments into an executable plan. Existing publishers should be evaluated as suppliers and distribution partners, not dismissed as dead media.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. COMPETITION & MOAT -->
+    <section id="competition">
+      <div class="runhead">03 · Competitive Teardown &amp; Defensibility</div>
+      <h3 class="num">
+        The Landscape &amp; The Defensible Wedge
+        <span class="section-tag">Defensibility</span>
+      </h3>
+      <p class="lead">The market is not empty. Family-specific AI trip planners already support children's ages, naps, pacing, and fallbacks. Roost must differentiate through repeated local execution, verified amenity data, and outcome learning.</p>
+
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Player Category</th>
+              <th>Incumbents</th>
+              <th>What They Own</th>
+              <th>Opening for Roost</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Mega OTAs</strong></td>
+              <td>Google Travel, Expedia, Booking.com, Vrbo</td>
+              <td>Global inventory, price comparison, flight GDS pipelines.</td>
+              <td>Household-specific hard constraints and an opinionated weekly plan, provided Roost can match their freshness and routing quality.</td>
+            </tr>
+            <tr>
+              <td><strong>Travel AI Planners</strong></td>
+              <td>Mindtrip, Wanderlog, Layla, Let's Go, MommaTrip, Scout, FamilyTriplan</td>
+              <td>AI itineraries, maps, child ages, naps, pacing, collaboration, and booking links.</td>
+              <td>Most begin with an occasional trip. Roost can begin with high-frequency local execution and accumulate outcome data.</td>
+            </tr>
+            <tr>
+              <td><strong>Family Content / Media</strong></td>
+              <td>Sassy Mama Singapore, HoneyKids Asia, Little Day Out, local newsletters and parent creators</td>
+              <td>Current calendars, trusted editorial judgment, local audiences, and advertiser relationships.</td>
+              <td>Partner for inventory and distribution; personalize their supply into family-specific plans.</td>
+            </tr>
+            <tr>
+              <td><strong>General AI Assistants</strong></td>
+              <td>ChatGPT, Gemini, Claude</td>
+              <td>Flexible planning, persistent preferences, broad knowledge, and rapidly improving research.</td>
+              <td>Roost can provide trustworthy structured data, deterministic constraints, and a one-tap execution workflow.</td>
+            </tr>
+            <tr>
+              <td><strong>Parenting Habit Apps</strong></td>
+              <td>Huckleberry, Sprout, Hatch Baby</td>
+              <td>Daily nursery routines, sleep tracking.</td>
+              <td>Validate willingness to pay for reduced mental load while avoiding an unsupported one-to-one analogy with sleep.</td>
+            </tr>
+            <tr style="background: var(--pine-tint);">
+              <td><strong>Roost (Our Wedge)</strong></td>
+              <td><em>Local execution specialist</em></td>
+              <td><strong>Verified family logistics + household constraints + plan outcome feedback.</strong></td>
+              <td><strong>Win one city's weekly family-planning workflow before extending into travel.</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout pine">
+        <p><span class="lbl">The Compounding Asset: Verified Outcomes, Not the Profile Alone</span> A competitor can recreate a Family Passport questionnaire. Roost becomes harder to replace when it knows:
+        <br>• Maya (9 mos) needs a dark room with white noise for her 1:30 PM nap.
+        <br>• Leo (3.5 yrs) is an "Active Runner" archetype who melts down after 45 mins in sit-down restaurants but loves splash pads.
+        <br>• The family travels with a 29-inch double stroller and requires zero-stair subway routes.
+        <br>More importantly, Roost learns which venues and sequences actually worked for families with similar constraints. That first-party feedback improves future recommendations, creates switching value, and cannot be copied from a generic place listing.</p>
+      </div>
+    </section>
+
+    <!-- 4. PRODUCT ARCHITECTURE & KID-FIT ENGINE -->
+    <section id="product">
+      <div class="runhead">04 · Product Design &amp; Technical Architecture</div>
+      <h3 class="num">
+        The "Kid-Fit Engine" Architecture
+        <span class="section-tag">System Design</span>
+      </h3>
+      <p class="lead">Roost combines a lightweight household profile, deterministic scheduling rules, licensed and first-party place data, and post-plan feedback. AI interprets and explains; structured systems enforce and verify.</p>
+
+      <div class="engine-layers">
+        <div class="layer-card">
+          <div class="layer-num">01</div>
+          <div class="layer-content">
+            <span class="layer-role">Input Layer</span>
+            <h4>The Family Passport (Context Graph)</h4>
+            <p>Capture only what improves the current plan: age band, nap window, travel radius, mobility gear, access needs, and a few hard constraints. Ask progressively rather than requiring a high-friction profile upfront.</p>
+          </div>
+          <div class="layer-badge-col">
+            <div class="label">Key Metric</div>
+            <div class="val">Value Before Full Profile</div>
+          </div>
+        </div>
+
+        <div class="layer-card">
+          <div class="layer-num">02</div>
+          <div class="layer-content">
+            <span class="layer-role">Algorithmic Solver</span>
+            <h4>Pacing &amp; Stamina Decay Algorithm</h4>
+            <p>Enforces physiological reality: Maximum 2 anchor activities per day, 45-minute decompression buffers between venues, stroller transit topography analysis (penalizing steep inclines/cobblestones), and automatic mealtime reservations before the overtired threshold (5:30 PM dinner rule).</p>
+          </div>
+          <div class="layer-badge-col">
+            <div class="label">Formula</div>
+            <div class="val">Anchors ≤ 2 / Day · Nap Lock</div>
+          </div>
+        </div>
+
+        <div class="layer-card">
+          <div class="layer-num">03</div>
+          <div class="layer-content">
+            <span class="layer-role">Data Moat</span>
+            <h4>Verified Family Logistics Graph</h4>
+            <p>Combine licensed place APIs, municipal and open datasets, direct venue submissions, manual launch-city verification, and structured parent contributions. Do not build a proprietary database by scraping or persisting restricted Google or Yelp content.</p>
+          </div>
+          <div class="layer-badge-col">
+            <div class="label">Launch Standard</div>
+            <div class="val">100–200 Deeply Verified Venues</div>
+          </div>
+        </div>
+
+        <div class="layer-card">
+          <div class="layer-num">04</div>
+          <div class="layer-content">
+            <span class="layer-role">Execution Layer</span>
+            <h4>Live Day Copilot &amp; Meltdown Panic Button</h4>
+            <p>Real-time schedule re-balancing during execution. If baby wakes up 45 minutes early from a nap or a sudden rainstorm hits, a single tap recalibrates the rest of the day with pre-cached low-sensory indoor backup options within an 8-minute radius.</p>
+          </div>
+          <div class="layer-badge-col">
+            <div class="label">Recovery Latency</div>
+            <div class="val">Correct &amp; Useful Before Fast</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. INTERACTIVE PRODUCT FLOW -->
+    <section id="mockups" class="block">
+      <div class="runhead">05 · Product Experience &amp; UI Prototype</div>
+      <h3 class="num">Interactive Product Experience <span class="section-tag">Working Prototype</span></h3>
+      <p class="lead">Follow one connected loop: set a few household constraints, accept a weekend plan, inspect the evidence behind it, and replan when real life changes. International travel remains a clearly secondary concept.</p>
+
+      <div class="mockup-showcase-container simulator-shell">
+        <div class="mockup-header">
+          <div><h4 class="mockup-header-title">Product Interface Simulator</h4><p style="font-size:13px; color:var(--muted); margin:4px 0 0;">A connected prototype of Roost's local weekend loop.</p></div>
+          <div class="mockup-tabs" role="tablist" aria-label="Roost product flow">
+            <button id="tab-setup" class="mockup-tab-btn active" role="tab" aria-selected="true" aria-controls="screen-setup" tabindex="0">1. Quick setup</button>
+            <button id="tab-plan" class="mockup-tab-btn" role="tab" aria-selected="false" aria-controls="screen-plan" tabindex="-1">2. Weekend plan</button>
+            <button id="tab-proof" class="mockup-tab-btn" role="tab" aria-selected="false" aria-controls="screen-proof" tabindex="-1">3. Venue proof</button>
+            <button id="tab-replan" class="mockup-tab-btn" role="tab" aria-selected="false" aria-controls="screen-replan" tabindex="-1">4. Replan</button>
+            <button id="tab-trips" class="mockup-tab-btn" role="tab" aria-selected="false" aria-controls="screen-trips" tabindex="-1">Later: Lisbon trip</button>
+          </div>
+        </div>
+
+        <div id="screen-setup" class="mockup-tab-content active" role="tabpanel" aria-labelledby="tab-setup">
+          <div class="phone-mockup-wrapper"><div class="phone-mockup-screen"><div class="phone-status-bar"><span>9:41</span><div class="phone-notch"></div><span>5G · 100%</span></div><div class="app-screen-body">
+            <div class="sim-progress"><span>Step 1 of 2</span><div class="sim-progress-line"><span style="width:50%"></span></div></div>
+            <div><div class="sim-eyebrow">Family setup</div><h3 class="sim-title">What keeps Saturday easy?</h3><p class="sim-copy">Start with the constraints that change the plan. You can add names and preferences later.</p></div>
+            <form id="setupForm" class="sim-form">
+              <div class="sim-field"><label for="ageBand">Youngest child's age</label><select id="ageBand"><option>Under 1 year</option><option selected>1–3 years</option><option>4–6 years</option></select></div>
+              <div class="sim-field"><label for="napWindow">Protected nap window</label><select id="napWindow"><option>12:00–2:00 PM</option><option selected>1:00–3:00 PM</option><option>2:00–4:00 PM</option><option>No fixed nap</option></select></div>
+              <div><div class="sim-label" id="radiusLabel">Maximum one-way travel</div><div class="sim-choice-row" role="group" aria-labelledby="radiusLabel"><button type="button" class="sim-choice" aria-pressed="false" data-radius="15 min">15 min</button><button type="button" class="sim-choice" aria-pressed="true" data-radius="25 min">25 min</button><button type="button" class="sim-choice" aria-pressed="false" data-radius="40 min">40 min</button></div></div>
+              <label class="sim-check"><input id="needsStroller" type="checkbox" checked><span><strong>Stroller-friendly access</strong><br>Prioritize ramps, wide paths, and easy parking.</span></label>
+              <label class="sim-check"><input id="needsQuiet" type="checkbox" checked><span><strong>A calm fallback nearby</strong><br>Keep a lower-sensory option within ten minutes.</span></label>
+              <div class="sim-trust"><strong>Your household, not an ad profile.</strong><br>These constraints stay with your household and are not used for advertising.</div>
+              <button class="sim-button primary" type="submit">Build my weekend</button>
+            </form>
+          </div></div></div>
+        </div>
+
+        <div id="screen-plan" class="mockup-tab-content" role="tabpanel" aria-labelledby="tab-plan" hidden>
+          <div class="phone-mockup-wrapper"><div class="phone-mockup-screen"><div class="phone-status-bar"><span>9:41</span><div class="phone-notch"></div><span>5G · 100%</span></div><div class="app-screen-body">
+            <div><span class="app-badge green">Ready for Saturday</span><h3 class="sim-title">A low-friction day in Singapore</h3><p class="sim-copy">Two useful anchors, protected downtime, and one verified wet-weather fallback.</p></div>
+            <div class="sim-summary-bar"><span id="planAge">Ages 1–3</span><span id="planNap">Nap 1:00–3:00</span><span id="planRadius">Within 25 min</span></div>
+            <div class="sim-event"><div class="sim-time">9:15</div><div class="app-card sim-event-card"><div class="sim-event-head"><strong>Jacob Ballas Children's Garden</strong><span class="app-badge green">Best fit</span></div><p class="sim-copy">Nature play, water play, shade, changing space, and step-free access.</p><div class="sim-meta"><span>22 min journey</span><span>NParks checked Aug 15</span></div><button class="sim-button subtle" type="button" data-go="screen-proof" style="margin-top:9px;">Why it fits</button></div></div>
+            <div class="sim-event"><div class="sim-time">11:30</div><div class="app-card sim-event-card"><div class="sim-event-head"><strong>Small Batch at Jacob Ballas</strong><span class="app-badge green">Easy lunch</span></div><p class="sim-copy">Food at the garden entrance keeps the plan compact and avoids another transfer.</p></div></div>
+            <div class="sim-event"><div class="sim-time">1–3</div><div class="app-card sim-event-card nap"><div class="sim-event-head"><strong>Protected nap at home</strong><span class="app-badge amber">Locked</span></div><p class="sim-copy">No activity is scheduled inside this window.</p></div></div>
+            <div id="planStatus" class="sim-inline-status" hidden role="status">Plan saved for Saturday. Roost will keep the fallback ready.</div>
+            <div class="sim-actions"><button id="usePlan" class="sim-button primary" type="button">Use this plan</button><button class="sim-button" type="button" data-go="screen-replan">Plans changed?</button></div>
+          </div></div></div>
+        </div>
+
+        <div id="screen-proof" class="mockup-tab-content" role="tabpanel" aria-labelledby="tab-proof" hidden>
+          <div class="phone-mockup-wrapper"><div class="phone-mockup-screen"><div class="phone-status-bar"><span>9:41</span><div class="phone-notch"></div><span>5G · 100%</span></div><div class="app-screen-body">
+            <div><span class="app-badge green">High confidence</span><h3 class="sim-title">Jacob Ballas Children's Garden</h3><p class="sim-copy">Why Roost recommended it for this household.</p></div>
+            <div class="sim-source"><div class="sim-source-row"><strong>Evidence status</strong><span>Current</span></div><div class="sim-source-row"><span>Venue details checked</span><strong>Aug 15, 2026</strong></div><div class="sim-source-row"><span>Recent parent confirmations</span><strong>12</strong></div><div class="sim-source-row"><span>Venue confirmation</span><strong>Received</strong></div></div>
+            <div class="sim-evidence-grid"><div class="sim-evidence"><div class="label">Changing</div><strong>Water-play area</strong><span class="sim-note">NParks confirmed</span></div><div class="sim-evidence"><div class="label">Access</div><strong>Wheelchair accessible</strong><span class="sim-note">NParks confirmed</span></div><div class="sim-evidence"><div class="label">Transit</div><strong>10 min from MRT</strong><span class="sim-note">Official directions</span></div><div class="sim-evidence"><div class="label">Sensory load</div><strong>Calmer before 10</strong><span class="sim-note">12 visits sampled</span></div></div>
+            <div class="app-card"><strong style="color:var(--pine); font-size:12px;">What could still change</strong><p class="sim-copy">Shade and crowd levels vary by time. Roost asks for confirmation again after 30 days or a parent report.</p></div>
+            <div id="reportStatus" class="sim-inline-status" hidden role="status">Thanks. Roost will recheck this venue before recommending it again.</div>
+            <div class="sim-actions"><button class="sim-button primary" type="button" data-go="screen-plan">Keep in plan</button><button id="reportVenue" class="sim-button" type="button">Report outdated info</button></div>
+          </div></div></div>
+        </div>
+
+        <div id="screen-replan" class="mockup-tab-content" role="tabpanel" aria-labelledby="tab-replan" hidden>
+          <div class="phone-mockup-wrapper"><div class="phone-mockup-screen"><div class="phone-status-bar"><span>9:41</span><div class="phone-notch"></div><span>5G · 100%</span></div><div class="app-screen-body">
+            <div><div class="sim-eyebrow">You stay in control</div><h3 class="sim-title">Plans changed?</h3><p class="sim-copy">Choose what happened. Roost only replans when you ask it to.</p></div>
+            <div><div class="sim-label" id="reasonLabel">What changed?</div><div class="sim-choice-row" role="group" aria-labelledby="reasonLabel"><button type="button" class="sim-choice replan-choice" aria-pressed="true" data-reason="Rain">Rain</button><button type="button" class="sim-choice replan-choice" aria-pressed="false" data-reason="Nap moved">Nap moved</button><button type="button" class="sim-choice replan-choice" aria-pressed="false" data-reason="Need calmer">Need calmer</button></div></div>
+            <div class="sim-before-after"><div class="sim-state-card"><strong>Before</strong><p>9:15 Jacob Ballas Garden<br>11:30 Small Batch<br>1:00 Nap at home</p></div><div class="sim-state-card after"><strong id="replanTitle">After · Rain</strong><p id="replanCopy">9:30 PIP's PLAYbox<br>11:30 Esplanade Mall lunch<br>1:00 Nap at home</p></div></div>
+            <div class="sim-trust">Only the affected activity changes. Nap, travel radius, and accessibility needs remain protected.</div>
+            <div id="replanStatus" class="sim-inline-status" hidden role="status">Updated plan applied. The original is still available to undo.</div>
+            <div class="sim-actions"><button id="applyReplan" class="sim-button primary" type="button">Apply update</button><button id="undoReplan" class="sim-button" type="button" disabled>Undo</button><button class="sim-button subtle" type="button" data-go="screen-plan">Cancel</button></div>
+          </div></div></div>
+        </div>
+
+        <div id="screen-trips" class="mockup-tab-content" role="tabpanel" aria-labelledby="tab-trips" hidden>
+          <div class="tablet-mockup-wrapper"><div class="tablet-mockup-screen">
+            <div class="tablet-topbar" style="gap:14px; flex-wrap:wrap;">
+              <div><span class="app-badge amber">Later · evidence-led</span><strong style="font-family:var(--serif); font-size:18px; color:var(--pine); margin-left:10px;">Lisbon with toddlers · 5 days</strong></div>
+              <span class="sim-note">Preview only · after the Singapore pilot</span>
+            </div>
+            <div class="tablet-grid-layout">
+              <aside class="tablet-sidebar">
+                <div class="sim-eyebrow">Family logistics brief</div>
+                <div class="app-card">
+                  <div class="sim-event-head"><strong>Singapore → Lisbon</strong><span class="app-badge amber">Check needed</span></div>
+                  <p class="sim-copy">One-stop evening itinerary with the shortest practical connection.</p>
+                  <div class="sim-meta"><span>Bassinet: request only</span><span>Stroller policy: sourced</span></div>
+                  <div class="sim-note" style="margin-top:8px;">Airline policy checked Aug 12. Seat and bassinet remain unconfirmed until ticketing.</div>
+                </div>
+                <div class="app-card">
+                  <div class="sim-event-head"><strong>Chiado apartment stay</strong><span class="app-badge green">Shortlisted</span></div>
+                  <p class="sim-copy">Separate sleep space, kitchenette, laundry, cot request, and lift access.</p>
+                  <div class="sim-note" style="margin-top:8px;">Property confirmation pending for cot dimensions and step-free entrance.</div>
+                </div>
+                <div class="sim-source">
+                  <div class="sim-source-row"><strong>Source ledger</strong><span>6 checks</span></div>
+                  <div class="sim-source-row"><span>Current</span><strong>4</strong></div>
+                  <div class="sim-source-row"><span>Needs confirmation</span><strong>2</strong></div>
+                </div>
+              </aside>
+              <main class="tablet-main-content">
+                <div>
+                  <div class="sim-eyebrow">Day 2 · Parque das Nações</div>
+                  <h4 style="font-family:var(--serif); font-size:20px; color:var(--pine); margin:3px 0 0;">Oceanário and a nap-safe waterfront day</h4>
+                  <p class="sim-copy">Two anchors, one protected reset, and no cross-city backtracking.</p>
+                </div>
+                <div class="sim-summary-bar"><span>2 anchor activities</span><span>Nap 1:00–3:00</span><span>Low-transfer route</span></div>
+                <div class="sim-event"><div class="sim-time">9:30</div><div class="app-card sim-event-card"><div class="sim-event-head"><strong>Oceanário de Lisboa</strong><span class="app-badge green">Morning anchor</span></div><p class="sim-copy">Timed entry before peak crowds, with an 80-minute visit cap and a quiet exit plan.</p><div class="sim-meta"><span>Lift access: sourced</span><span>Changing facilities: recheck</span></div></div></div>
+                <div class="sim-event"><div class="sim-time">12:15</div><div class="app-card sim-event-card nap"><div class="sim-event-head"><strong>Apartment lunch and nap reset</strong><span class="app-badge amber">Protected</span></div><p class="sim-copy">Return before the nap window instead of assuming both children will sleep in the stroller.</p></div></div>
+                <div class="sim-event"><div class="sim-time">4:00</div><div class="app-card sim-event-card"><div class="sim-event-head"><strong>Parque das Nações waterfront</strong><span class="app-badge green">Flexible anchor</span></div><p class="sim-copy">Short promenade and water gardens, with an early exit if energy drops.</p><div class="sim-meta"><span>Route slope: low</span><span>Surface check: current</span></div></div></div>
+                <details class="app-card"><summary style="cursor:pointer; font-weight:700; color:var(--pine);">Show planning caveats</summary><p class="sim-copy">Roost still needs live confirmation of flight seating, cot availability, property entrance access, attraction hours, and the exact step-free route before this becomes a bookable plan.</p></details>
+                <button class="sim-button" type="button" disabled>Trip planning unlocks after the local pilot</button>
+              </main>
+            </div>
+          </div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Legacy gallery retained as hidden source reference -->
+    <section id="mockups-legacy" class="block" hidden>
+      <div class="runhead">05 · Product Experience &amp; UI Mockups</div>
+      <h3 class="num">
+        Interactive Product Experience
+        <span class="section-tag">High-Fidelity Mockups</span>
+      </h3>
+      <p class="lead">Explore the live product mockups below illustrating the core user flows: from onboarding the Family Passport, to executing a seamless "Magic Saturday," to planning an international trip with toddlers.</p>
+
+      <div class="mockup-showcase-container">
+        <div class="mockup-header">
+          <div>
+            <h4 class="mockup-header-title">Product Interface Simulator</h4>
+            <p style="font-size:13px; color:var(--muted); margin:4px 0 0;">Select a screen below to inspect the interface and interaction details.</p>
+          </div>
+          <div class="mockup-tabs">
+            <button class="mockup-tab-btn active" onclick="switchMockup('screen-passport', this)">1. Family Passport</button>
+            <button class="mockup-tab-btn" onclick="switchMockup('screen-saturday', this)">2. Magic Saturday</button>
+            <button class="mockup-tab-btn" onclick="switchMockup('screen-trip', this)">3. 5-Day Big Trip</button>
+            <button class="mockup-tab-btn" onclick="switchMockup('screen-amenity', this)">4. Amenity Radar</button>
+            <button class="mockup-tab-btn" onclick="switchMockup('screen-panic', this)">5. Meltdown Copilot</button>
+          </div>
+        </div>
+
+        <!-- SCREEN 1: FAMILY PASSPORT -->
+        <div id="screen-passport" class="mockup-tab-content active">
+          <div class="phone-mockup-wrapper">
+            <div class="phone-mockup-screen">
+              <div class="phone-status-bar">
+                <span>9:41</span>
+                <div class="phone-notch"></div>
+                <span>5G 􀛨 100%</span>
+              </div>
+              <div class="app-screen-body">
+                <div class="app-header-bar">
+                  <div>
+                    <span style="font-size:11px; font-family:var(--mono); color:var(--muted); text-transform:uppercase; font-weight:700;">Profile &amp; Rules</span>
+                    <h3 style="font-family:var(--serif); color:var(--pine); margin:2px 0 0; font-size:20px;">The Sterling Family</h3>
+                  </div>
+                  <span class="app-badge green">Passport Active</span>
+                </div>
+
+                <!-- Child 1 Card -->
+                <div class="app-card" style="border-left:4px solid var(--coral);">
+                  <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                    <div style="display:flex; gap:10px; align-items:center;">
+                      <div class="app-avatar child1">L</div>
+                      <div>
+                        <strong style="font-size:15px; color:var(--ink);">Leo Sterling</strong>
+                        <div style="font-size:12px; color:var(--muted);">3 Years, 6 Months · "Active Runner"</div>
+                      </div>
+                    </div>
+                    <span class="app-badge coral">Toddler</span>
+                  </div>
+                  <div style="margin-top:12px; font-size:12px; display:flex; flex-direction:column; gap:6px;">
+                    <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--hair); padding-bottom:4px;">
+                      <span style="color:var(--muted);">Nap Window:</span>
+                      <strong>1:00 PM – 2:45 PM (Non-negotiable)</strong>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--hair); padding-bottom:4px;">
+                      <span style="color:var(--muted);">Stroller:</span>
+                      <strong>Thule Double Stroller (Wide clearance)</strong>
+                    </div>
+                    <div style="display:flex; justify-content:space-between;">
+                      <span style="color:var(--muted);">Sensory Trigger:</span>
+                      <strong style="color:var(--coral);">Echoing / Loud indoor spaces</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Child 2 Card -->
+                <div class="app-card" style="border-left:4px solid var(--amber);">
+                  <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                    <div style="display:flex; gap:10px; align-items:center;">
+                      <div class="app-avatar child2">M</div>
+                      <div>
+                        <strong style="font-size:15px; color:var(--ink);">Maya Sterling</strong>
+                        <div style="font-size:12px; color:var(--muted);">9 Months · "Observer / Crawler"</div>
+                      </div>
+                    </div>
+                    <span class="app-badge amber">Infant</span>
+                  </div>
+                  <div style="margin-top:12px; font-size:12px; display:flex; flex-direction:column; gap:6px;">
+                    <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--hair); padding-bottom:4px;">
+                      <span style="color:var(--muted);">Feeding:</span>
+                      <strong>Nursing / Purees (Needs high chair)</strong>
+                    </div>
+                    <div style="display:flex; justify-content:space-between;">
+                      <span style="color:var(--muted);">Changing:</span>
+                      <strong>Clean changing station required</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Global Family Constraints -->
+                <div class="app-card" style="background:var(--surface-inset);">
+                  <div style="font-weight:700; font-size:13px; color:var(--pine); margin-bottom:8px;">Family Operating Rules</div>
+                  <div style="font-size:12px; line-height:1.5; color:var(--body);">
+                    ✓ Hard stop bedtime dinner at 5:15 PM<br>
+                    ✓ Max 20 min one-way drive time for mornings<br>
+                    ✓ Automatic backup rain plan enabled
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SCREEN 2: MAGIC SATURDAY ITINERARY -->
+        <div id="screen-saturday" class="mockup-tab-content">
+          <div class="phone-mockup-wrapper">
+            <div class="phone-mockup-screen">
+              <div class="phone-status-bar">
+                <span>9:41</span>
+                <div class="phone-notch"></div>
+                <span>5G 􀛨 100%</span>
+              </div>
+              <div class="app-screen-body">
+                <div class="app-header-bar">
+                  <div>
+                    <span class="app-badge green">Generated in 1.4s</span>
+                    <h3 style="font-family:var(--serif); color:var(--pine); margin:4px 0 0; font-size:20px;">Saturday in Singapore</h3>
+                  </div>
+                  <div class="app-avatar-group">
+                    <div class="app-avatar child1">L</div>
+                    <div class="app-avatar child2">M</div>
+                  </div>
+                </div>
+
+                <!-- Weather / Friction Status Bar -->
+                <div style="display:flex; gap:8px; background:var(--surface-elevated); padding:8px 12px; border-radius:8px; border:1px solid var(--hair); font-size:11.5px;">
+                  <span>☀️ 78°F Clear</span>
+                  <span style="color:var(--hair-strong);">|</span>
+                  <span style="color:var(--pine); font-weight:600;">Stroller Index: 10/10</span>
+                  <span style="color:var(--hair-strong);">|</span>
+                  <span style="color:var(--amber); font-weight:600;">Pacing: Easy</span>
+                </div>
+
+                <!-- Timeline Schedule -->
+                <div style="margin-top:4px;">
+                  <!-- Morning Node -->
+                  <div class="app-timeline-node">
+                    <div class="app-timeline-dot"></div>
+                    <div style="font-size:11px; font-family:var(--mono); color:var(--muted); font-weight:700;">9:15 AM · ANCHOR 1 (High Energy)</div>
+                    <div class="app-card" style="margin-top:6px;">
+                      <div style="display:flex; justify-content:space-between;">
+                        <strong>Jacob Ballas Children's Garden</strong>
+                        <span class="app-badge green">Fenced</span>
+                      </div>
+                      <p style="font-size:12px; margin:4px 0 0; color:var(--body);">Enclosed turf playground with shade sails. Leo burns energy; Maya crawl-friendly soft zone.</p>
+                      <div style="font-size:11px; color:var(--muted); margin-top:6px; display:flex; gap:10px;">
+                        <span>🚼 Changing Table (Verified)</span>
+                        <span>☕ Coffee Cart 30m</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Lunch Node -->
+                  <div class="app-timeline-node">
+                    <div class="app-timeline-dot"></div>
+                    <div style="font-size:11px; font-family:var(--mono); color:var(--muted); font-weight:700;">11:30 AM · KID-FIT LUNCH</div>
+                    <div class="app-card" style="margin-top:6px;">
+                      <div style="display:flex; justify-content:space-between;">
+                        <strong>Small Batch at Jacob Ballas</strong>
+                        <span class="app-badge green">Fast-Casual</span>
+                      </div>
+                      <p style="font-size:12px; margin:4px 0 0; color:var(--body);">Counter service (no waiting at table). Huge enclosed gravel yard for kids. 12 clean high chairs.</p>
+                    </div>
+                  </div>
+
+                  <!-- Nap Protection Node -->
+                  <div class="app-timeline-node">
+                    <div class="app-timeline-dot nap"></div>
+                    <div style="font-size:11px; font-family:var(--mono); color:var(--amber); font-weight:700;">1:00 PM – 3:00 PM · NAP LOCK</div>
+                    <div class="app-card" style="margin-top:6px; background:var(--amber-soft); border-color:var(--amber);">
+                      <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <strong style="color:var(--amber); font-size:13px;">🔒 Nap Buffer Protected</strong>
+                        <span style="font-size:11px; font-weight:600;">Home / Dark Room</span>
+                      </div>
+                      <p style="font-size:11.5px; margin:4px 0 0; color:var(--body);">Zero events scheduled. Preserves evening temperaments.</p>
+                    </div>
+                  </div>
+
+                  <!-- Afternoon Low Sensory Node -->
+                  <div class="app-timeline-node">
+                    <div class="app-timeline-dot"></div>
+                    <div style="font-size:11px; font-family:var(--mono); color:var(--muted); font-weight:700;">4:00 PM · ANCHOR 2 (Low Sensory)</div>
+                    <div class="app-card" style="margin-top:6px;">
+                      <div style="display:flex; justify-content:space-between;">
+                        <strong>Bishan Public Library</strong>
+                        <span class="app-badge green">Elevator OK</span>
+                      </div>
+                      <p style="font-size:12px; margin:4px 0 0; color:var(--body);">Quiet stroller walk, butterfly garden, reading nooks.</p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Emergency Quick Actions -->
+                <div>
+                  <span style="font-size:11px; font-family:var(--mono); text-transform:uppercase; color:var(--muted); font-weight:700;">Live Re-Routing</span>
+                  <div class="app-quick-actions">
+                    <div class="app-btn-pill" onclick="alert('Wet-weather pivot applied: switching to PIP\'s PLAYbox!')">🌧️ Rain Shift</div>
+                    <div class="app-btn-pill" onclick="alert('Nap shortened: Shifting afternoon anchor forward 40 mins!')">😴 Early Wake</div>
+                    <div class="app-btn-pill" onclick="alert('Tantrum rescue: Showing nearest quiet grassy park (3 mins away)!')">🚨 Meltdown</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SCREEN 3: 5-DAY BIG TRIP -->
+        <div id="screen-trip" class="mockup-tab-content">
+          <div class="tablet-mockup-wrapper">
+            <div class="tablet-mockup-screen">
+              <div class="tablet-topbar">
+                <div style="display:flex; align-items:center; gap:12px;">
+                  <strong style="font-family:var(--serif); font-size:18px; color:var(--pine);">Lisbon with Toddlers (5 Days)</strong>
+                  <span class="app-badge green">AI Paced · Nap Safe</span>
+                </div>
+                <div style="display:flex; gap:10px; font-size:12.5px;">
+                  <span class="app-badge amber">Kid-Fit Score: 94/100</span>
+                  <span style="color:var(--muted);">May 14–19, 2026</span>
+                </div>
+              </div>
+
+              <div class="tablet-grid-layout">
+                <!-- Sidebar: Logistics & Flight/Hotel Kid-Fit -->
+                <div class="tablet-sidebar">
+                  <div style="font-size:11px; font-family:var(--mono); text-transform:uppercase; color:var(--amber); font-weight:700;">Curated Family Logistics</div>
+                  
+                  <!-- Flight Kid-Fit Card -->
+                  <div class="app-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                      <strong style="font-size:13px;">TAP Air Portugal #114</strong>
+                      <span class="app-badge green">Kid-Fit 9.5</span>
+                    </div>
+                    <div style="font-size:11.5px; color:var(--muted); margin-top:4px;">Direct · Departs 6:30 PM (Sleep on flight)</div>
+                    <div style="font-size:11px; margin-top:6px; color:var(--pine-soft);">
+                      ✓ Guaranteed bassinet row 14<br>
+                      ✓ Gate-check double stroller approved<br>
+                      ✓ 2-3-2 twin aisle (No stranger in row)
+                    </div>
+                  </div>
+
+                  <!-- Lodging Kid-Fit Card -->
+                  <div class="app-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                      <strong style="font-size:13px;">Martinhal Chiado Suites</strong>
+                      <span class="app-badge green">Kid-Fit 10/10</span>
+                    </div>
+                    <div style="font-size:11.5px; color:var(--muted); margin-top:4px;">2-Bed Apartment with Kitchen &amp; Crib</div>
+                    <div style="font-size:11px; margin-top:6px; color:var(--pine-soft);">
+                      ✓ Separate bedroom (7:30 PM crib lock)<br>
+                      ✓ Washer/dryer in-unit for blowouts<br>
+                      ✓ Elevator to flat street (Avoids tram stairs)
+                    </div>
+                  </div>
+
+                  <div style="background:var(--pine-tint); padding:10px; border-radius:8px; font-size:11.5px; color:var(--pine);">
+                    💡 <strong>Cobblestone Advisory:</strong> Roost generated routes prioritizing elevators at Baixa-Chiado metro to avoid Lisbon hill staircases.
+                  </div>
+                </div>
+
+                <!-- Main Itinerary Day View -->
+                <div class="tablet-main-content">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h4 style="font-family:var(--serif); font-size:18px; color:var(--pine); margin:0;">Day 2: Oceanário &amp; Waterfront Walk</h4>
+                    <span style="font-size:12px; color:var(--muted);">Total Walking: 2.1 miles (100% Flat Stroller Path)</span>
+                  </div>
+
+                  <div class="grid two" style="margin:0;">
+                    <div class="app-card">
+                      <div style="display:flex; justify-content:space-between;">
+                        <strong style="font-size:14px; color:var(--pine);">Morning: Oceanário de Lisboa</strong>
+                        <span class="app-badge green">Anchor 1</span>
+                      </div>
+                      <p style="font-size:12.5px; margin:6px 0; color:var(--body);">Voted #1 toddler sensory experience. Giant central tank mesmerizes both 9-month-old and 3.5-year-old.</p>
+                      <div style="font-size:11px; color:var(--muted);">
+                        ⏱️ Duration: 80 mins max · 🚻 Changing stations on every floor.
+                      </div>
+                    </div>
+
+                    <div class="app-card" style="background:var(--amber-soft); border-color:var(--amber);">
+                      <div style="display:flex; justify-content:space-between;">
+                        <strong style="font-size:14px; color:var(--amber);">Midday: Telecabine Nap Stroll</strong>
+                        <span class="app-badge amber">Nap on the Go</span>
+                      </div>
+                      <p style="font-size:12.5px; margin:6px 0; color:var(--body);">Flat, breezy shaded promenade along Tagus River. White noise of water puts both kids to sleep in stroller.</p>
+                      <div style="font-size:11px; color:var(--body);">
+                        ☕ Parents stop at Gelataria Artisani for espresso.
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="app-card" style="border-left:4px solid var(--pine);">
+                    <div style="display:flex; justify-content:space-between;">
+                      <strong style="font-size:14px; color:var(--pine);">Late Afternoon: Parque das Nações Water Gardens</strong>
+                      <span class="app-badge green">Anchor 2</span>
+                    </div>
+                    <p style="font-size:12.5px; margin:6px 0; color:var(--body);">Shallow interactive water features where Leo can splash and run safely without traffic risks.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SCREEN 4: AMENITY RADAR -->
+        <div id="screen-amenity" class="mockup-tab-content">
+          <div class="phone-mockup-wrapper">
+            <div class="phone-mockup-screen">
+              <div class="phone-status-bar">
+                <span>9:41</span>
+                <div class="phone-notch"></div>
+                <span>5G 􀛨 100%</span>
+              </div>
+              <div class="app-screen-body">
+                <div class="app-header-bar">
+                  <div>
+                    <span class="app-badge green">Verified by 42 Parents</span>
+                    <h3 style="font-family:var(--serif); color:var(--pine); margin:4px 0 0; font-size:20px;">Small Batch at Jacob Ballas</h3>
+                  </div>
+                </div>
+
+                <div style="font-size:12px; color:var(--muted);">Singapore · Cafe at the Children's Garden entrance</div>
+
+                <!-- Amenity Radar Radar Cards -->
+                <div class="grid two" style="margin:8px 0; gap:8px;">
+                  <div class="app-card" style="padding:10px;">
+                    <div style="font-size:11px; font-family:var(--mono); color:var(--pine); font-weight:700;">🚼 CHANGING TABLES</div>
+                    <strong style="font-size:13px; color:var(--ink);">Verified in Men &amp; Women</strong>
+                    <div style="font-size:10.5px; color:var(--muted); margin-top:2px;">Cleanliness: 9.2 / 10</div>
+                  </div>
+                  <div class="app-card" style="padding:10px;">
+                    <div style="font-size:11px; font-family:var(--mono); color:var(--pine); font-weight:700;">🛒 STROLLER ACCESS</div>
+                    <strong style="font-size:13px; color:var(--ink);">Wide Aisles (Double OK)</strong>
+                    <div style="font-size:10.5px; color:var(--muted); margin-top:2px;">Ramp entrance on 5th St</div>
+                  </div>
+                  <div class="app-card" style="padding:10px;">
+                    <div style="font-size:11px; font-family:var(--mono); color:var(--amber); font-weight:700;">🪑 HIGH CHAIRS</div>
+                    <strong style="font-size:13px; color:var(--ink);">8+ Wooden Strapped</strong>
+                    <div style="font-size:10.5px; color:var(--muted); margin-top:2px;">Wiped between uses</div>
+                  </div>
+                  <div class="app-card" style="padding:10px;">
+                    <div style="font-size:11px; font-family:var(--mono); color:var(--coral); font-weight:700;">🔊 NOISE TOLERANCE</div>
+                    <strong style="font-size:13px; color:var(--ink);">High / Bustling Patio</strong>
+                    <div style="font-size:10.5px; color:var(--muted); margin-top:2px;">Toddler squeals blend in</div>
+                  </div>
+                </div>
+
+                <!-- Parent Micro-Reviews -->
+                <div class="app-card">
+                  <div style="font-weight:700; font-size:12px; color:var(--pine); margin-bottom:6px;">Latest Parent Intelligence</div>
+                  <p style="font-size:11.5px; color:var(--body); margin:0;">
+                    <em>"The fenced gravel yard behind the patio is a lifesaver. Ordered draft lattes while our 3yo hunted for pebbles. Counter service means no stuck-at-table meltdown."</em>
+                  </p>
+                  <div style="font-size:10px; color:var(--muted); margin-top:4px;">— Sarah K. (Kids: 3yo &amp; 8mo) · 3 days ago</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SCREEN 5: MELTDOWN COPILOT -->
+        <div id="screen-panic" class="mockup-tab-content">
+          <div class="phone-mockup-wrapper">
+            <div class="phone-mockup-screen">
+              <div class="phone-status-bar">
+                <span>9:41</span>
+                <div class="phone-notch"></div>
+                <span>5G 􀛨 100%</span>
+              </div>
+              <div class="app-screen-body">
+                <div class="app-card" style="background:var(--coral-soft); border-color:var(--coral); padding:16px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <strong style="color:var(--coral); font-size:15px;">🚨 Meltdown Recovery Active</strong>
+                    <span class="app-badge coral">1-Tap Pivot</span>
+                  </div>
+                  <p style="font-size:12px; color:var(--body); margin:6px 0 0;">
+                    Detected distress / overtired window. Suppressing all structured venues; rerouting to low-sensory sanctuary pockets.
+                  </p>
+                </div>
+
+                <div style="font-size:11px; font-family:var(--mono); text-transform:uppercase; color:var(--muted); font-weight:700; margin-top:4px;">
+                  Nearest Calm Sanctuaries (&lt; 5 Min Radius)
+                </div>
+
+                <!-- Recovery Option 1 -->
+                <div class="app-card" style="border-left:4px solid var(--pine);">
+                  <div style="display:flex; justify-content:space-between;">
+                    <strong>Singapore Botanic Gardens Eco-Lake</strong>
+                    <span class="app-badge green">3 Min Walk</span>
+                  </div>
+                  <p style="font-size:12px; margin:4px 0 0; color:var(--body);">Enclosed turf lawn, zero vehicle traffic, water fountain sound masking, quiet shade trees.</p>
+                  <button class="app-btn-pill" style="width:100%; margin-top:8px; background:var(--pine); color:#fff;" onclick="alert('Opening directions to the Eco-Lake!')">Navigate Here Now</button>
+                </div>
+
+                <!-- Recovery Option 2 -->
+                <div class="app-card" style="border-left:4px solid var(--amber);">
+                  <div style="display:flex; justify-content:space-between;">
+                    <strong>Amy's Ice Creams (Emergency Sweet)</strong>
+                    <span class="app-badge amber">4 Min Walk</span>
+                  </div>
+                  <p style="font-size:12px; margin:4px 0 0; color:var(--body);">Tiny toddler cones ($1.50) + outdoor seating. High sensory reset efficacy.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 6. GO TO MARKET & FLYWHEEL -->
+    <section id="gtm">
+      <div class="runhead">06 · Go-To-Market &amp; The Metro Flywheel</div>
+      <h3 class="num">
+        Hyper-Local GTM &amp; The Growth Loop
+        <span class="section-tag">Distribution</span>
+      </h3>
+      <p class="lead">Roost should begin as a concierge-quality product across one connected Singapore corridor. The purpose of launch is to learn whether verified plans create repeated behavior and payment—not to maximize registrations islandwide.</p>
+
+      <div class="grid two">
+        <div class="card">
+          <span class="kick">GTM Wedge · Density Over Breadth</span>
+          <h4>One Singapore Launch Corridor</h4>
+          <p>Start with Botanic Gardens, Bukit Timah, Novena, Bishan, and the city centre, then verify 100–200 useful venues deeply. Treat 30 minutes by public transit or car—not kilometres—as the planning boundary. Expand islandwide only after recommendation coverage, freshness, and six-week retention meet the launch standard.</p>
+        </div>
+        <div class="card">
+          <span class="kick">Viral Loop · The Thursday 4 PM Drop</span>
+          <h4>"Your Family's Weekend Blueprint"</h4>
+          <p>Every Thursday, send two tailored options and a fallback based on weather and family constraints. Instrument opens, saves, shares, execution, and referral activation. Do not call private sharing a viral loop until it produces measurable new retained households.</p>
+        </div>
+        <div class="card">
+          <span class="kick">Expansion Loop · Multi-User Passport</span>
+          <h4>Publisher, Venue &amp; Parent Partnerships</h4>
+          <p>Recruit initial families through local publishers, parent creators, venues, and existing communities. Give partners useful co-branded plans and attributed referral links. Treat schools and childcare groups carefully; participation should be opt-in and should not expose child data.</p>
+        </div>
+        <div class="card">
+          <span class="kick">Harvest Loop · Local to Global</span>
+          <h4>Earn the Right to Test Travel</h4>
+          <p>Offer a paid trip-planning pass only to retained local users. Measure trip-plan starts, completed plans, outbound clicks, attributed completed bookings, and support cost. Add affiliate revenue to forecasts only after real completion data exists.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. VALIDATION ECONOMICS & MONETIZATION -->
+    <section id="projections">
+      <div class="runhead">07 · Validation Economics &amp; Monetization Model</div>
+      <h3 class="num">
+        Staged Offers &amp; Scenario Discipline
+        <span class="section-tag">Evidence Model</span>
+      </h3>
+      <p class="lead">The first economic question is whether an activated family will pay for continued local utility. Travel commission is a later upside case. Forecasts should show scenarios and observed cohort inputs rather than a single precise outcome.</p>
+
+      <!-- Pricing Tier Table -->
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tier</th>
+              <th>Price</th>
+              <th>Core Features &amp; Limits</th>
+              <th>Role / Decision</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Free / Explorer</strong></td>
+              <td>S$0</td>
+              <td>One Thursday plan with two options and a fallback, lightweight profile, and verified essential logistics.</td>
+              <td>Acquisition &amp; activation</td>
+            </tr>
+            <tr>
+              <td><strong>Roost Club</strong></td>
+              <td><strong>Test S$49–S$79 / yr</strong><br><span style="font-size:12px; color:var(--muted);">Price after demonstrated value</span></td>
+              <td>Unlimited plans, multi-child rules, live rerouting, weather auto-pivot, caregiver sharing, and saved history.</td>
+              <td><strong>Measure among activated users</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Roost Trip Pass</strong></td>
+              <td><strong>Test S$29–S$49 / trip</strong></td>
+              <td>Multi-day pacing, family-fit stays and activities, logistics notes, fallback days, packing support, and shareable itinerary.</td>
+              <td>Only for retained local cohorts</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Validation Model Table -->
+      <h4 style="font-family:var(--serif); color:var(--pine); font-size:20px; margin: 32px 0 12px;">Six-Week Singapore Validation Funnel</h4>
+      <div class="tablewrap">
+        <table class="waterfall">
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Minimum Signal</th>
+              <th>Strong Signal</th>
+              <th>Decision Use</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Qualified Pilot Households</strong></td>
+              <td>100</td>
+              <td>200+</td>
+              <td>Enough density for cohort learning</td>
+            </tr>
+            <tr>
+              <td><strong>First Plan Activation</strong></td>
+              <td>50%</td>
+              <td>65%+</td>
+              <td>Confirms onboarding reaches value</td>
+            </tr>
+            <tr>
+              <td><strong>Plan Execution Signal</strong></td>
+              <td>20%</td>
+              <td>35%+</td>
+              <td>Save, navigate, check in, or confirm completion</td>
+            </tr>
+            <tr>
+              <td><strong>Week 6 Retained Households</strong></td>
+              <td>20%</td>
+              <td>30%+</td>
+              <td>Gate for continued local investment</td>
+            </tr>
+            <tr>
+              <td><strong>Paid Offer Acceptance</strong></td>
+              <td>5% of activated</td>
+              <td>10%+ of activated</td>
+              <td>Gate for subscription thesis</td>
+            </tr>
+            <tr style="background:var(--pine-tint);">
+              <td><strong>Critical Venue Error Rate</strong></td>
+              <td><strong>&lt;5%</strong></td>
+              <td><strong>&lt;2%</strong></td>
+              <td><strong>Gate for trust and expansion</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Referral Activation</strong></td>
+              <td>Track baseline</td>
+              <td>15%+ of new activated</td>
+              <td>Tests whether sharing lowers CAC</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 8. RISKS & PRE-MORTEM -->
+    <section id="risks">
+      <div class="runhead">08 · Risk Analysis &amp; Pre-Mortem</div>
+      <h3 class="num">
+        Pre-Mortem: What Could Kill Roost &amp; Mitigations
+        <span class="section-tag">Risk Management</span>
+      </h3>
+      <p class="lead">The principal risks are not model capability. They are trust, repeated use, lawful data supply, willingness to pay, platform competition, and responsible handling of children's information.</p>
+
+      <div class="risk-card">
+        <h5>
+          Risk 1: The Cold-Start Local Data Trap
+          <span class="app-badge coral">High Impact</span>
+        </h5>
+        <p>A weekend planner with inaccurate hours or missing changing table data burns trust immediately. If parents arrive at a recommended cafe only to find it has no high chairs, they delete the app.</p>
+        <div class="mitigation">
+          🛡️ <strong>Mitigation:</strong> Begin with 100–200 deeply verified venues using licensed APIs, open data, direct venue submissions, manual checks, and structured parent contributions. Track source, verification date, and confidence for every critical attribute.
+        </div>
+      </div>
+
+      <div class="risk-card">
+        <h5>
+          Risk 2: Utility Without Willingness to Pay
+          <span class="app-badge coral">High Impact</span>
+        </h5>
+        <p>Parents may enjoy the weekly plan but view discovery as free, substitutable, or too occasional for a recurring subscription.</p>
+        <div class="mitigation">
+          🛡️ <strong>Mitigation:</strong> Present a real S$49–S$79 annual offer only after repeated successful use. Test a one-time trip pass in parallel. Stop treating subscription as the bedrock if activated users will not pay.
+        </div>
+      </div>
+
+      <div class="risk-card">
+        <h5>
+          Risk 3: Platform Compression
+          <span class="app-badge amber">High Impact</span>
+        </h5>
+        <p>Google Maps already offers conversational, personalized place discovery and itinerary support backed by enormous place and contributor datasets. General AI assistants are also improving persistent personalization.</p>
+        <div class="mitigation">
+          🛡️ <strong>Mitigation:</strong> Differentiate on verified family-specific attributes, deterministic execution rules, local trust, outcome feedback, and a faster weekly workflow. Assume incumbents will improve rather than remain structurally static.
+        </div>
+      </div>
+
+      <div class="risk-card">
+        <h5>
+          Risk 4: Child Data &amp; Location Trust
+          <span class="app-badge coral">High Impact</span>
+        </h5>
+        <p>Roost may hold ages, routines, access needs, allergies, behavioral signals, caregiver relationships, and live location. A privacy failure would be existential.</p>
+        <div class="mitigation">
+          🛡️ <strong>Mitigation:</strong> Use parent-only accounts, collect the minimum necessary profile, keep live location short-lived, provide deletion and export controls, avoid advertising from child profiles, and complete privacy and security review before caregiver sharing.
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. FINAL VERDICT & SCORECARD -->
+    <section id="verdict">
+      <div class="runhead">09 · Final Verdict &amp; Scorecard</div>
+      <h3 class="num">
+        Evidence-Calibrated Scorecard
+        <span class="section-tag">Conclusion</span>
+      </h3>
+
+      <div class="score">
+        <div class="score-row">
+          <div class="dim">Problem Intensity</div>
+          <div class="grade g-hi">8.5 / 10</div>
+          <div class="note">The planning burden and failure cost are real. The remaining question is frequency and whether relief is valuable enough to pay for repeatedly.</div>
+        </div>
+        <div class="score-row">
+          <div class="dim">Category Whitespace</div>
+          <div class="grade g-mid">6.0 / 10</div>
+          <div class="note">Family AI planning is already crowded. Weekly local execution and verified logistics remain less occupied and are the credible wedge.</div>
+        </div>
+        <div class="score-row">
+          <div class="dim">Defensibility / Moat</div>
+          <div class="grade g-mid">5.5 / 10</div>
+          <div class="note">A profile is replicable. Defensibility must be earned through lawful first-party venue verification, outcome data, contributor density, trust, and distribution.</div>
+        </div>
+        <div class="score-row">
+          <div class="dim">Monetization Cleanliness</div>
+          <div class="grade g-mid">5.0 / 10</div>
+          <div class="note">Membership, trip passes, and affiliates are plausible, but none is validated. The model should remain flexible until a real price test.</div>
+        </div>
+        <div class="score-row">
+          <div class="dim">Execution &amp; Data Risk</div>
+          <div class="grade g-lo">4.5 / 10</div>
+          <div class="note">Fresh local data, restricted third-party content, privacy, support, and real-world errors make execution the central risk.</div>
+        </div>
+        <div class="score-row">
+          <div class="dim">Market Timing</div>
+          <div class="grade g-mid">7.0 / 10</div>
+          <div class="note">AI lowers build cost and improves personalization, while simultaneously lowering entry barriers and strengthening incumbents.</div>
+        </div>
+      </div>
+
+      <div class="callout coral" style="margin-top:34px;">
+        <p><span class="lbl">Final Verdict: Build the Experiment, Not the Forecast</span>
+        Roost has identified a meaningful job and a smart local-to-travel sequence. The company is not yet entitled to claims of category ownership, a context monopoly, 30% paid conversion, or material affiliate revenue. The next investment should purchase evidence.
+        <br><br>
+        <strong>Phase 1 Directives:</strong>
+        <br>1. Recruit 100–200 qualified Singapore households inside the launch corridor for a six-week pilot focused on the Thursday plan and wet-weather fallback.
+        <br>2. Verify 100–200 venues through lawful sources and record confidence and freshness for every critical family attribute.
+        <br>3. Measure activation, execution, week-six retention, critical venue errors, referral activation, and acceptance of a real S$49–S$79 annual offer.
+        <br>4. Continue only if families repeatedly execute plans, data quality preserves trust, and activated users demonstrate payment intent. Test travel only with retained cohorts.</p>
+      </div>
+
+      <p class="sources"><b>Document Meta:</b> Revised strategy memo · Version 3.1 · August 2026. Singapore pilot evidence reviewed against <a href="https://www.singstat.gov.sg/publications/reference/ebook/households/households">SingStat Households 2025</a>, <a href="https://www.singstat.gov.sg/-/media/files/publications/reference/newsletter/ssn125.ashx">SingStat analysis of households with young children</a>, <a href="https://sbg.nparks.gov.sg/attractions/jacob-ballas-childrens--garden/">NParks' Jacob Ballas Children's Garden information</a>, <a href="https://www.pdpc.gov.sg/guidelines-and-consultation/2024/03/advisory-guidelines-on-the-pdpa-for-childrens-personal-data-in-the-digital-environment">PDPC guidance on children's personal data</a>, <a href="https://www.revenuecat.com/state-of-subscription-apps-2026-utilities">RevenueCat 2026 subscription benchmarks</a>, <a href="https://developers.google.com/maps/documentation/javascript/policies">Google Maps platform policies</a>, and <a href="https://partner.expediagroup.com/en-us/solutions/explore-our-affiliate-program">Expedia affiliate materials</a>.</p>
+    </section>
+
+  </div>
+
+  <script>
+    // Accessible, connected product simulator
+    const simulatorTabs = [...document.querySelectorAll('[role="tab"]')];
+    const simulatorPanels = [...document.querySelectorAll('[role="tabpanel"]')];
+
+    function switchMockup(screenId, focusTab = false) {
+      const nextTab = simulatorTabs.find(tab => tab.getAttribute('aria-controls') === screenId);
+      if (!nextTab) return;
+      simulatorTabs.forEach(tab => {
+        const selected = tab === nextTab;
+        tab.classList.toggle('active', selected);
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+      });
+      simulatorPanels.forEach(panel => {
+        const selected = panel.id === screenId;
+        panel.classList.toggle('active', selected);
+        panel.hidden = !selected;
+      });
+      if (focusTab) nextTab.focus();
+    }
+
+    simulatorTabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => switchMockup(tab.getAttribute('aria-controls')));
+      tab.addEventListener('keydown', event => {
+        let nextIndex = null;
+        if (event.key === 'ArrowRight') nextIndex = (index + 1) % simulatorTabs.length;
+        if (event.key === 'ArrowLeft') nextIndex = (index - 1 + simulatorTabs.length) % simulatorTabs.length;
+        if (event.key === 'Home') nextIndex = 0;
+        if (event.key === 'End') nextIndex = simulatorTabs.length - 1;
+        if (nextIndex !== null) {
+          event.preventDefault();
+          switchMockup(simulatorTabs[nextIndex].getAttribute('aria-controls'), true);
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-go]').forEach(button => {
+      button.addEventListener('click', () => switchMockup(button.dataset.go, true));
+    });
+
+    let selectedRadius = '25 min';
+    document.querySelectorAll('[data-radius]').forEach(button => {
+      button.addEventListener('click', () => {
+        selectedRadius = button.dataset.radius;
+        document.querySelectorAll('[data-radius]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+      });
+    });
+
+    document.getElementById('setupForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const age = document.getElementById('ageBand').value;
+      const nap = document.getElementById('napWindow').value;
+      document.getElementById('planAge').textContent = `Youngest ${age.toLowerCase()}`;
+      document.getElementById('planNap').textContent = nap === 'No fixed nap' ? nap : `Nap ${nap.replace(' PM', '')}`;
+      document.getElementById('planRadius').textContent = `Within ${selectedRadius}`;
+      switchMockup('screen-plan', true);
+    });
+
+    document.getElementById('usePlan').addEventListener('click', event => {
+      document.getElementById('planStatus').hidden = false;
+      event.currentTarget.textContent = 'Plan saved';
+      event.currentTarget.disabled = true;
+    });
+
+    document.getElementById('reportVenue').addEventListener('click', event => {
+      document.getElementById('reportStatus').hidden = false;
+      event.currentTarget.textContent = 'Report sent';
+      event.currentTarget.disabled = true;
+    });
+
+    const replanOptions = {
+      'Rain': ['After · Rain', "9:30 PIP's PLAYbox<br>11:30 Esplanade Mall lunch<br>1:00 Nap at home"],
+      'Nap moved': ['After · Nap moved', "9:15 Jacob Ballas Garden<br>11:00 Small Batch lunch<br>12:30 Nap at home"],
+      'Need calmer': ['After · Need calmer', '9:30 Bishan Public Library<br>11:15 Quiet lunch nearby<br>1:00 Nap at home']
+    };
+    document.querySelectorAll('.replan-choice').forEach(button => {
+      button.addEventListener('click', () => {
+        document.querySelectorAll('.replan-choice').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+        const [title, copy] = replanOptions[button.dataset.reason];
+        document.getElementById('replanTitle').textContent = title;
+        document.getElementById('replanCopy').innerHTML = copy;
+      });
+    });
+    document.getElementById('applyReplan').addEventListener('click', event => {
+      document.getElementById('replanStatus').hidden = false;
+      document.getElementById('undoReplan').disabled = false;
+      event.currentTarget.textContent = 'Update applied';
+      event.currentTarget.disabled = true;
+    });
+    document.getElementById('undoReplan').addEventListener('click', event => {
+      document.getElementById('replanStatus').hidden = true;
+      document.getElementById('applyReplan').disabled = false;
+      document.getElementById('applyReplan').textContent = 'Apply update';
+      event.currentTarget.disabled = true;
+    });
+
+    // Theme Toggle Support
+    const themeBtn = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    let currentTheme = localStorage.getItem('roost-theme') || 'auto';
+
+    function applyTheme(theme) {
+      if (theme === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        themeIcon.textContent = '🌙';
+      } else if (theme === 'light') {
+        document.documentElement.setAttribute('data-theme', 'light');
+        themeIcon.textContent = '☀️';
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+        themeIcon.textContent = '🌓';
+      }
+    }
+
+    themeBtn.addEventListener('click', () => {
+      if (currentTheme === 'auto') {
+        currentTheme = 'dark';
+      } else if (currentTheme === 'dark') {
+        currentTheme = 'light';
+      } else {
+        currentTheme = 'auto';
+      }
+      localStorage.setItem('roost-theme', currentTheme);
+      applyTheme(currentTheme);
+    });
+
+    // Initialize theme from storage
+    applyTheme(currentTheme);
+  </script>
+</body>
+</html>

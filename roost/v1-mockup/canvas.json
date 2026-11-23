@@ -1,0 +1,12 @@
+{
+  "artboards": [
+    { "file": "Main.dc.html",       "title": "1 · Setup",        "x": 0,    "y": 0, "w": 390, "h": 1040 },
+    { "file": "WeekendPlan.dc.html", "title": "2 · Weekend plan", "x": 490,  "y": 0, "w": 390, "h": 1240 },
+    { "file": "VenueProof.dc.html",  "title": "3 · Venue proof",  "x": 980,  "y": 0, "w": 390, "h": 1130 },
+    { "file": "Replan.dc.html",      "title": "4 · Replan",       "x": 1470, "y": 0, "w": 390, "h": 1070 }
+  ],
+  "annotations": [
+    { "id": "v1-loop", "x": 0, "y": -150, "w": 900, "text": "Roost V1 — the weekend loop\nThe habit-forming wedge: set a few family constraints, get a realistic Saturday, see the evidence behind each pick, and replan when the day changes. Local only — no trips, no booking yet." }
+  ],
+  "launch": { "view": "canvas" }
+}

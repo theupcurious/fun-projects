@@ -1,0 +1,114 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+  <style>
+    :root{
+      --ground:#0D1413;--ground-subtle:#141C1A;--surface:#172220;--surface-inset:#111918;--surface-elevated:#1F2D2A;
+      --pine:#75CCB3;--pine-soft:#91DEC8;--pine-dark:#58B399;--pine-tint:#142824;
+      --amber:#E8B452;--amber-soft:#2B2414;--coral:#E87E5B;--coral-soft:#2C1A14;
+      --ink:#F0ECE1;--body:#D3CDC0;--muted:#959D94;--hair:#263431;--hair-strong:#364844;--callout:#162421;
+      --serif:'Fraunces',Georgia,serif;--sans:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;
+    }
+    *{box-sizing:border-box;}
+    body{margin:0;background:var(--ground);color:var(--body);font-family:var(--sans);-webkit-font-smoothing:antialiased;}
+    a{color:var(--pine);text-decoration:none;} a:hover{color:var(--pine-soft);}
+  </style>
+</helmet>
+
+<div style="width:390px;min-height:1020px;background:var(--ground);padding:56px 22px 30px;display:flex;flex-direction:column;gap:20px;">
+
+  <!-- top -->
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <span style="font-family:var(--serif);font-size:17px;font-weight:600;color:var(--pine);">Roost</span>
+    <span style="display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;letter-spacing:0.06em;color:var(--amber);">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 13a4 4 0 1 0-4-4"/><path d="M8 19v1"/><path d="M12 19v2"/><path d="M16 19v1"/><path d="M20 16.6A5 5 0 0 0 18 7h-1.3A7 7 0 1 0 5 14"/></svg>
+      RAIN 90%
+    </span>
+  </div>
+
+  <!-- hero -->
+  <div style="display:flex;flex-direction:column;gap:11px;">
+    <span style="align-self:flex-start;display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;background:var(--amber-soft);border:1px solid #4A3A1C;font-family:var(--mono);font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:var(--amber);">Replanned · wet weather</span>
+    <h1 style="margin:0;font-family:var(--serif);font-weight:600;font-size:29px;line-height:1.1;color:var(--ink);letter-spacing:-0.01em;">Rain moved in — here's a dry Saturday</h1>
+    <p style="margin:0;font-size:14.5px;line-height:1.5;color:var(--body);">Swapped the outdoor anchor for a verified indoor one. Your nap window is untouched.</p>
+  </div>
+
+  <!-- diff -->
+  <div style="display:flex;flex-direction:column;gap:12px;">
+
+    <!-- removed -->
+    <div style="display:flex;flex-direction:column;gap:7px;">
+      <span style="font-family:var(--mono);font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:var(--coral);">Removed</span>
+      <div style="background:var(--coral-soft);border:1px solid #4A2318;border-radius:14px;padding:14px 16px;display:flex;align-items:flex-start;gap:11px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--coral);flex:none;margin-top:1px;"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>
+        <div style="display:flex;flex-direction:column;gap:2px;">
+          <span style="font-family:var(--serif);font-size:16px;font-weight:600;color:var(--body);text-decoration:line-through;text-decoration-color:var(--coral);">Mueller Lake Park</span>
+          <span style="font-size:12.5px;color:var(--muted);line-height:1.4;">Turf will be muddy and shade won't help in rain.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- added -->
+    <div style="display:flex;flex-direction:column;gap:7px;">
+      <span style="font-family:var(--mono);font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:var(--pine);">Added · indoor</span>
+      <div style="background:var(--surface);border:1px solid var(--pine-dark);border-radius:14px;padding:15px 16px;display:flex;flex-direction:column;gap:11px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+          <span style="font-family:var(--serif);font-size:18px;font-weight:600;color:var(--ink);line-height:1.2;">Thinkery Children's Museum</span>
+          <span style="flex:none;padding:3px 8px;border-radius:6px;background:var(--pine-tint);border:1px solid var(--pine-dark);font-family:var(--mono);font-size:9.5px;letter-spacing:0.06em;text-transform:uppercase;color:var(--pine-soft);">Indoor</span>
+        </div>
+        <p style="margin:0;font-size:13.5px;line-height:1.5;color:var(--body);">Two toddler-height floors, dry the whole time. 11 min away — still home before nap.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:7px;">
+          <span style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:6px;background:var(--surface-inset);font-size:11px;color:var(--body);">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--pine);"><path d="M20 6L9 17l-5-5"/></svg>Stroller parking
+          </span>
+          <span style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:6px;background:var(--surface-inset);font-size:11px;color:var(--body);">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--pine);"><path d="M20 6L9 17l-5-5"/></svg>Changing table
+          </span>
+          <span style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:6px;background:var(--surface-inset);font-size:11px;color:var(--body);">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--pine);"><path d="M20 6L9 17l-5-5"/></svg>Quiet room
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- unchanged -->
+    <div style="display:flex;flex-direction:column;gap:7px;">
+      <span style="font-family:var(--mono);font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);">Kept</span>
+      <div style="background:var(--amber-soft);border:1px solid #4A3A1C;border-radius:14px;padding:13px 16px;display:flex;align-items:center;gap:11px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--amber);flex:none;"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>
+        <span style="font-size:13.5px;color:var(--body);"><span style="color:var(--amber);font-weight:600;">Protected nap 1:00–3:00</span> — untouched.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- undo -->
+  <div style="display:flex;align-items:center;justify-content:center;gap:8px;padding:11px;">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted);"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a6 6 0 0 1 0 12h-3"/></svg>
+    <span style="font-size:13.5px;color:var(--muted);">Undo replan — go back to the original day</span>
+  </div>
+
+  <!-- spacer -->
+  <div style="flex-grow:1;min-height:4px;"></div>
+
+  <!-- primary -->
+  <button style="height:54px;border:none;border-radius:12px;background:var(--pine);color:#0C1413;font-family:var(--sans);font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;">
+    Use this plan
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+  </button>
+
+</div>
+
+<script data-dc-script data-props='{"$preview":{"width":390,"height":1020}}'>
+class Component extends DCLogic {}
+</script>
+</x-dc>
+</body>
+</html>
