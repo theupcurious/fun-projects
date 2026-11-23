@@ -7,6 +7,27 @@
       "runtimeArgs": ["run", "dev"],
       "cwd": "orbit-garden",
       "port": 5173
+    },
+    {
+      "name": "excel-spike-univer",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "cwd": "excel/spike-univer",
+      "port": 5180
+    },
+    {
+      "name": "excel-mvp",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "cwd": "excel/mvp",
+      "port": 5190
+    },
+    {
+      "name": "excel-mvp-preview",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "preview"],
+      "cwd": "excel/mvp",
+      "port": 5191
     }
   ]
 }
