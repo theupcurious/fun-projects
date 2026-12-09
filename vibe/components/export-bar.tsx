@@ -1,212 +1,274 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import type { DesignLanguage, PromptFormat } from "@/lib/types";
+import { useEffect, useMemo, useState } from "react";
+import type { DesignLanguage, PromptFormat, ResolvedDesign } from "@/lib/types";
 import { generatePrompt } from "@/lib/prompt-generator";
+import { designTokensJson, fontsLink, nextFontSnippet, shadcnCss, tailwindCss, tokensCss } from "@/lib/code-exports";
+import { renderStyleTile, styleTileBlob } from "@/lib/style-tile";
+import { createZip, downloadBlob } from "@/lib/zip";
 import { getShareUrl } from "@/lib/url-state";
 import { cn } from "@/lib/utils";
 
 interface ExportBarProps {
   lang: DesignLanguage;
+  resolved: ResolvedDesign;
   onReset: () => void;
 }
 
-const FORMAT_OPTIONS: { value: PromptFormat; label: string; hint: string }[] = [
-  { value: "markdown", label: "Markdown", hint: "Claude, ChatGPT" },
-  { value: "system", label: "System prompt", hint: "API / system role" },
-  { value: "cursorrules", label: "Cursor rules", hint: ".cursorrules file" },
+const FORMAT_OPTIONS: { value: PromptFormat; label: string; hint: string; file: string }[] = [
+  { value: "design-md", label: "DESIGN.md", hint: "Any chat or repo", file: "DESIGN.md" },
+  { value: "claude-md", label: "CLAUDE.md", hint: "Claude Code, AGENTS.md", file: "CLAUDE.md" },
+  { value: "cursor-mdc", label: "Cursor rule", hint: ".cursor/rules/*.mdc", file: "design.mdc" },
+  { value: "starter", label: "Starter", hint: "v0, Lovable, Bolt", file: "starter-prompt.md" },
 ];
 
-type CopyState = "idle" | "copied-prompt" | "copied-url" | "failed";
+type CodeTab = "prompt" | "tokens" | "tailwind" | "shadcn" | "fonts" | "json" | "tile";
 
-export function ExportBar({ lang, onReset }: ExportBarProps) {
-  const [format, setFormat] = useState<PromptFormat>("markdown");
-  const [copyState, setCopyState] = useState<CopyState>("idle");
-  const [showPrompt, setShowPrompt] = useState(false);
+const CODE_TABS: { id: CodeTab; label: string; file: string }[] = [
+  { id: "prompt", label: "Prompt", file: "" },
+  { id: "tokens", label: "tokens.css", file: "tokens.css" },
+  { id: "tailwind", label: "Tailwind v4", file: "globals.css" },
+  { id: "shadcn", label: "shadcn/ui", file: "shadcn-theme.css" },
+  { id: "fonts", label: "Fonts", file: "fonts.html" },
+  { id: "json", label: "tokens.json", file: "tokens.json" },
+  { id: "tile", label: "Style tile", file: "style-tile.png" },
+];
 
-  const promptText = useMemo(() => generatePrompt(lang, format), [lang, format]);
+type Status = { kind: "idle" } | { kind: "ok" | "error"; message: string };
 
-  async function copyToClipboard(text: string, kind: "prompt" | "url") {
+function slug(text: string) {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "vibe";
+}
+
+export function ExportBar({ lang, resolved, onReset }: ExportBarProps) {
+  const [format, setFormat] = useState<PromptFormat>("design-md");
+  const [tab, setTab] = useState<CodeTab>("prompt");
+  const [open, setOpen] = useState(false);
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [tileUrl, setTileUrl] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const promptText = useMemo(() => generatePrompt(resolved, format), [resolved, format]);
+  const formatMeta = FORMAT_OPTIONS.find((f) => f.value === format)!;
+
+  const codeText = useMemo(() => {
+    switch (tab) {
+      case "prompt":
+        return promptText;
+      case "tokens":
+        return tokensCss(resolved);
+      case "tailwind":
+        return tailwindCss(resolved);
+      case "shadcn":
+        return shadcnCss(resolved);
+      case "fonts":
+        return `<!-- In <head> -->\n${fontsLink(resolved)}\n\n// Or with Next.js\n${nextFontSnippet(resolved)}`;
+      case "json":
+        return designTokensJson(resolved);
+      case "tile":
+        return "";
+    }
+  }, [tab, promptText, resolved]);
+
+  useEffect(() => {
+    if (!open || tab !== "tile") return;
+    let cancelled = false;
+    renderStyleTile(resolved, 1)
+      .then((canvas) => {
+        if (!cancelled) setTileUrl(canvas.toDataURL("image/png"));
+      })
+      .catch(() => {
+        if (!cancelled) setTileUrl(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, tab, resolved]);
+
+  function flash(next: Status) {
+    setStatus(next);
+    setTimeout(() => setStatus({ kind: "idle" }), 2200);
+  }
+
+  async function copy(text: string, what: string) {
     try {
-      if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
-        setCopyState("failed");
-        setTimeout(() => setCopyState("idle"), 2000);
-        return;
-      }
       await navigator.clipboard.writeText(text);
-      setCopyState(kind === "prompt" ? "copied-prompt" : "copied-url");
-      setTimeout(() => setCopyState("idle"), 2000);
+      flash({ kind: "ok", message: `Copied ${what}` });
     } catch {
-      setCopyState("failed");
-      setTimeout(() => setCopyState("idle"), 2000);
+      flash({ kind: "error", message: "Copy failed: select the text and copy manually" });
     }
   }
 
-  async function copyPrompt() {
-    await copyToClipboard(promptText, "prompt");
+  function downloadText(text: string, filename: string) {
+    downloadBlob(new Blob([text], { type: "text/plain;charset=utf-8" }), filename);
   }
 
-  async function copyShareUrl() {
-    const url = getShareUrl(lang);
-    await copyToClipboard(url, "url");
+  async function downloadTile() {
+    setBusy(true);
+    try {
+      downloadBlob(await styleTileBlob(resolved), "style-tile.png");
+      flash({ kind: "ok", message: "Downloaded style-tile.png" });
+    } catch {
+      flash({ kind: "error", message: "Couldn't render the style tile" });
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function downloadAsFile() {
-    const text = generatePrompt(lang, "cursorrules");
-    const blob = new Blob([text], { type: "text/plain" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = ".cursorrules";
-    a.click();
-    URL.revokeObjectURL(url);
+  async function downloadKit() {
+    setBusy(true);
+    try {
+      const png = new Uint8Array(await (await styleTileBlob(resolved)).arrayBuffer());
+      const blob = createZip([
+        { path: "DESIGN.md", data: generatePrompt(resolved, "design-md") },
+        { path: "CLAUDE.md", data: generatePrompt(resolved, "claude-md") },
+        { path: ".cursor/rules/design.mdc", data: generatePrompt(resolved, "cursor-mdc") },
+        { path: "starter-prompt.md", data: generatePrompt(resolved, "starter") },
+        { path: "tokens.css", data: tokensCss(resolved) },
+        { path: "globals.tailwind.css", data: tailwindCss(resolved) },
+        { path: "shadcn-theme.css", data: shadcnCss(resolved) },
+        { path: "tokens.json", data: designTokensJson(resolved) },
+        { path: "fonts.html", data: fontsLink(resolved) },
+        { path: "style-tile.png", data: png },
+      ]);
+      downloadBlob(blob, `${slug(lang.presetId ?? "vibe")}-design-kit.zip`);
+      flash({ kind: "ok", message: "Downloaded design kit" });
+    } catch {
+      flash({ kind: "error", message: "Couldn't build the kit" });
+    } finally {
+      setBusy(false);
+    }
   }
 
-  const promptCopied = copyState === "copied-prompt";
-  const urlCopied = copyState === "copied-url";
-  const failed = copyState === "failed";
+  const activeTab = CODE_TABS.find((t) => t.id === tab)!;
+  const activeFile = tab === "prompt" ? formatMeta.file : activeTab.file;
 
   return (
     <div className="flex flex-col border-t border-white/10 bg-[#0d0d0d]">
-      {/* Prompt preview panel */}
-      {showPrompt && (
-        <div className="fixed inset-0 z-50 flex flex-col border-b border-white/10 bg-[#111111] sm:relative sm:inset-auto sm:z-auto">
-          <div className="flex shrink-0 items-center justify-between border-b border-white/5 px-4 py-3 sm:py-2">
-            <div className="text-[11px] uppercase tracking-wider text-white/40">
-              Generated prompt
-              <span className="ml-2 hidden text-white/20 sm:inline">
-                — paste into Cursor, Claude, or ChatGPT
-              </span>
-            </div>
+      {open && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-[#111111] sm:relative sm:inset-auto sm:z-auto sm:border-b sm:border-white/10">
+          <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-white/10 px-3 py-2">
+            {CODE_TABS.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                className={cn(
+                  "shrink-0 rounded-md px-2.5 py-1.5 text-xs transition-colors",
+                  tab === t.id ? "bg-white/15 text-white" : "text-white/65 hover:bg-white/5 hover:text-white"
+                )}
+              >
+                {t.id === "prompt" ? formatMeta.label : t.label}
+              </button>
+            ))}
+            <div className="flex-1" />
             <button
-              onClick={() => setShowPrompt(false)}
-              className="rounded-md p-2 text-white/35 transition-colors hover:bg-white/5 hover:text-white/70"
-              aria-label="Close prompt preview"
+              onClick={() => setOpen(false)}
+              className="rounded-md p-2 text-white/65 transition-colors hover:bg-white/5 hover:text-white"
+              aria-label="Close export panel"
             >
               <svg viewBox="0 0 10 10" className="h-3 w-3" fill="none">
                 <path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
               </svg>
             </button>
           </div>
-          <div className="flex-1 overflow-y-auto p-4 sm:max-h-64 sm:flex-none">
-            <pre className="whitespace-pre-wrap font-mono text-[12px] leading-relaxed text-white/70">
-              {promptText}
-            </pre>
+
+          <div className="flex-1 overflow-auto p-4 sm:max-h-72 sm:flex-none">
+            {tab === "tile" ? (
+              tileUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={tileUrl} alt="Style tile preview" className="mx-auto max-h-64 rounded border border-white/10" />
+              ) : (
+                <div className="py-10 text-center text-xs text-white/65">Rendering style tile…</div>
+              )
+            ) : (
+              <pre className="whitespace-pre-wrap font-mono text-[12px] leading-relaxed text-white/80">{codeText}</pre>
+            )}
           </div>
-          <div className="flex shrink-0 items-center gap-2 border-t border-white/5 px-4 py-3 sm:py-2">
-            <button
-              onClick={copyPrompt}
-              className={cn(
-                "flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-all",
-                promptCopied
-                  ? "bg-green-500/20 text-green-400"
-                  : "bg-white/10 text-white/70 hover:bg-white/15 hover:text-white"
-              )}
-            >
-              {promptCopied ? "✓ Copied" : "Copy to clipboard"}
-            </button>
-            <span className="text-[10px] text-white/20">
-              {promptText.length} chars
+
+          <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-white/10 px-4 py-2">
+            {tab === "tile" ? (
+              <button onClick={downloadTile} disabled={busy} className="rounded-md bg-white/10 px-3 py-1.5 text-xs font-medium text-white/85 hover:bg-white/15">
+                Download PNG
+              </button>
+            ) : (
+              <>
+                <button onClick={() => copy(codeText, activeFile || "code")} className="rounded-md bg-white/10 px-3 py-1.5 text-xs font-medium text-white/85 hover:bg-white/15">
+                  Copy
+                </button>
+                <button onClick={() => downloadText(codeText, activeFile)} className="rounded-md border border-white/15 px-3 py-1.5 text-xs text-white/75 hover:border-white/30 hover:text-white">
+                  Download {activeFile}
+                </button>
+                <span className="text-[11px] text-white/65">{codeText.length.toLocaleString()} chars</span>
+              </>
+            )}
+            <span className="ml-auto text-[11px] text-white/60">
+              Exports use the live tokens shown in the preview, tone adjustments included.
             </span>
           </div>
         </div>
       )}
 
-      {/* Bottom bar */}
-      <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
-        {/* Format selector with visible hints */}
-        <div className="flex items-center gap-1">
+      <div className="flex flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center lg:gap-4">
+        <div className="flex items-center gap-1 overflow-x-auto" role="radiogroup" aria-label="Prompt format">
           {FORMAT_OPTIONS.map((opt) => (
             <button
               key={opt.value}
+              role="radio"
+              aria-checked={format === opt.value}
               onClick={() => setFormat(opt.value)}
               className={cn(
-                "flex flex-col items-center rounded-md px-2.5 py-1.5 transition-colors",
-                format === opt.value
-                  ? "bg-white/15 text-white"
-                  : "text-white/40 hover:text-white/70"
+                "flex shrink-0 flex-col items-start rounded-md px-2.5 py-1.5 transition-colors",
+                format === opt.value ? "bg-white/15 text-white" : "text-white/70 hover:bg-white/5 hover:text-white"
               )}
             >
-              <span className="text-xs">{opt.label}</span>
-              <span className={cn(
-                "text-[9px] leading-tight",
-                format === opt.value ? "text-white/40" : "text-white/20"
-              )}>
-                {opt.hint}
-              </span>
+              <span className="text-xs font-medium">{opt.label}</span>
+              <span className={cn("text-[11px] leading-tight", format === opt.value ? "text-white/70" : "text-white/65")}>{opt.hint}</span>
             </button>
           ))}
         </div>
 
-        <div className="flex flex-1 items-center justify-end gap-2">
-          {/* Reset */}
-          <button
-            onClick={onReset}
-            className="rounded-md border border-white/10 px-3 py-1.5 text-xs text-white/40 transition-colors hover:border-white/20 hover:text-white/70"
-          >
+        <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
+          {status.kind !== "idle" && (
+            <span role="status" className={cn("text-xs", status.kind === "ok" ? "text-emerald-400" : "text-red-400")}>
+              {status.message}
+            </span>
+          )}
+          <button onClick={onReset} className="rounded-md border border-white/10 px-3 py-1.5 text-xs text-white/65 transition-colors hover:border-white/25 hover:text-white">
             Reset
           </button>
-
-          {/* Share */}
           <button
-            onClick={copyShareUrl}
-            className="rounded-md border border-white/10 px-3 py-1.5 text-xs text-white/60 transition-colors hover:border-white/25 hover:text-white/80"
+            onClick={() => copy(getShareUrl(lang), "share link")}
+            className="rounded-md border border-white/10 px-3 py-1.5 text-xs text-white/70 transition-colors hover:border-white/25 hover:text-white"
           >
-            {urlCopied ? "✓ Copied!" : "Share link"}
+            Share link
           </button>
-
-          {format === "cursorrules" && (
-            <button
-              onClick={downloadAsFile}
-              className="rounded-md border border-white/10 px-3 py-1.5 text-xs text-white/60 transition-colors hover:border-white/25 hover:text-white/80"
-            >
-              Download .cursorrules
-            </button>
-          )}
-
-          {/* Show prompt */}
           <button
-            onClick={() => setShowPrompt((p) => !p)}
+            onClick={() => setOpen((p) => !p)}
+            aria-expanded={open}
             className={cn(
               "rounded-md border px-3 py-1.5 text-xs transition-colors",
-              showPrompt
-                ? "border-white/30 bg-white/10 text-white"
-                : "border-white/10 text-white/60 hover:border-white/25 hover:text-white/80"
+              open ? "border-white/30 bg-white/10 text-white" : "border-white/10 text-white/70 hover:border-white/25 hover:text-white"
             )}
           >
-            {showPrompt ? "Hide prompt" : "Show prompt"}
+            {open ? "Hide code" : "Code & tokens"}
           </button>
-
-          {/* Copy prompt */}
           <button
-            onClick={copyPrompt}
-            className={cn(
-              "relative flex items-center gap-2 rounded-md px-4 py-1.5 text-sm font-medium transition-all duration-150",
-              promptCopied
-                ? "bg-green-500/20 text-green-400"
-                : failed
-                ? "bg-red-500/20 text-red-400"
-                : "bg-white text-black hover:bg-white/90"
-            )}
+            onClick={downloadKit}
+            disabled={busy}
+            title="DESIGN.md, CLAUDE.md, .cursor/rules/design.mdc, tokens.css, Tailwind, shadcn, tokens.json, style-tile.png"
+            className="rounded-md border border-white/10 px-3 py-1.5 text-xs text-white/70 transition-colors hover:border-white/25 hover:text-white disabled:opacity-50"
           >
-            {promptCopied ? (
-              <>
-                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
-                  <path d="M3 8l3 3 7-7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                Copied!
-              </>
-            ) : failed ? (
-              "Copy failed"
-            ) : (
-              <>
-                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
-                  <rect x="5" y="5" width="9" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
-                  <path d="M11 5V3.5A1.5 1.5 0 009.5 2h-6A1.5 1.5 0 002 3.5v6A1.5 1.5 0 003.5 11H5" stroke="currentColor" strokeWidth="1.5" />
-                </svg>
-                Copy prompt
-              </>
-            )}
+            {busy ? "Building…" : "Download kit .zip"}
+          </button>
+          <button
+            onClick={() => copy(promptText, formatMeta.label)}
+            className="flex items-center gap-2 rounded-md bg-white px-4 py-1.5 text-sm font-medium text-black transition-colors hover:bg-white/90"
+          >
+            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden>
+              <rect x="5" y="5" width="9" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M11 5V3.5A1.5 1.5 0 009.5 2h-6A1.5 1.5 0 002 3.5v6A1.5 1.5 0 003.5 11H5" stroke="currentColor" strokeWidth="1.5" />
+            </svg>
+            Copy {formatMeta.label}
           </button>
         </div>
       </div>

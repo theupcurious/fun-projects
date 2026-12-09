@@ -1,4 +1,4 @@
-import type { DesignBrief, DesignLanguage, PresetId, ProjectType, ToneAxisKey, ToneProfile } from "./types";
+import type { DesignBrief, DesignLanguage, ProjectType, ToneAxisKey, ToneProfile } from "./types";
 import { getPreset } from "./presets";
 
 export const PROJECT_TYPES: {
@@ -53,30 +53,8 @@ export const DEFAULT_BRIEF: DesignBrief = {
   avoidances: ["ai-saas-default", "purple-gradients", "white-card-grid", "inter-everywhere"],
 };
 
-const PRESET_TONE: Partial<Record<PresetId, ToneProfile>> = {
-  editorial: { energy: 1, warmth: 3, structure: 1, maturity: 3, density: 1 },
-  minimal: { energy: 0, warmth: 1, structure: 3, maturity: 3, density: 0 },
-  dashboard: { energy: 1, warmth: 0, structure: 4, maturity: 2, density: 4 },
-  corporate: { energy: 1, warmth: 1, structure: 4, maturity: 3, density: 2 },
-  saas: { energy: 2, warmth: 1, structure: 3, maturity: 2, density: 1 },
-  monochrome: { energy: 0, warmth: 0, structure: 3, maturity: 4, density: 1 },
-  playful: { energy: 3, warmth: 4, structure: 1, maturity: 0, density: 1 },
-  retro: { energy: 2, warmth: 4, structure: 1, maturity: 2, density: 2 },
-  brutalist: { energy: 4, warmth: 0, structure: 2, maturity: 2, density: 3 },
-  studio: { energy: 3, warmth: 1, structure: 1, maturity: 3, density: 1 },
-  whimsical: { energy: 2, warmth: 4, structure: 0, maturity: 0, density: 1 },
-  luxury: { energy: 0, warmth: 3, structure: 2, maturity: 4, density: 0 },
-  organic: { energy: 1, warmth: 4, structure: 1, maturity: 2, density: 1 },
-  neon: { energy: 4, warmth: 0, structure: 3, maturity: 2, density: 2 },
-  candy: { energy: 3, warmth: 3, structure: 1, maturity: 0, density: 1 },
-  startup: { energy: 4, warmth: 2, structure: 2, maturity: 1, density: 2 },
-  handcraft: { energy: 1, warmth: 4, structure: 1, maturity: 1, density: 1 },
-  cyberpunk: { energy: 4, warmth: 0, structure: 3, maturity: 2, density: 3 },
-};
-
-export function toneForPreset(presetId: PresetId): ToneProfile {
-  return PRESET_TONE[presetId] ?? DEFAULT_BRIEF.tone;
-}
+export { toneForPreset } from "./presets";
+import { toneForPreset } from "./presets";
 
 export function getBrief(lang: DesignLanguage): DesignBrief {
   const presetTone = lang.presetId ? toneForPreset(lang.presetId) : undefined;

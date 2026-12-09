@@ -30,15 +30,19 @@ export const CURATED_FONTS: FontMeta[] = [
   { name: "Karla", family: "'Karla', sans-serif", category: "sans-serif", weights: [300, 400, 500, 600, 700], googleName: "Karla" },
   { name: "Josefin Sans", family: "'Josefin Sans', sans-serif", category: "sans-serif", weights: [300, 400, 600, 700], googleName: "Josefin+Sans" },
 
+  { name: "Rajdhani", family: "'Rajdhani', sans-serif", category: "sans-serif", weights: [300, 400, 500, 600, 700], googleName: "Rajdhani" },
+
   // Monospace
   { name: "JetBrains Mono", family: "'JetBrains Mono', monospace", category: "monospace", weights: [400, 500, 700], googleName: "JetBrains+Mono" },
   { name: "Space Mono", family: "'Space Mono', monospace", category: "monospace", weights: [400, 700], googleName: "Space+Mono" },
   { name: "Fira Code", family: "'Fira Code', monospace", category: "monospace", weights: [300, 400, 500, 700], googleName: "Fira+Code" },
   { name: "IBM Plex Mono", family: "'IBM Plex Mono', monospace", category: "monospace", weights: [400, 500, 700], googleName: "IBM+Plex+Mono" },
+  { name: "Share Tech Mono", family: "'Share Tech Mono', monospace", category: "monospace", weights: [400], googleName: "Share+Tech+Mono" },
   { name: "Courier Prime", family: "'Courier Prime', monospace", category: "monospace", weights: [400, 700], googleName: "Courier+Prime" },
 
   // Display / Decorative
   { name: "Cabinet Grotesk", family: "'Cabinet Grotesk', sans-serif", category: "display", weights: [300, 400, 500, 700, 800], googleName: "Cabinet+Grotesk" },
+  { name: "Orbitron", family: "'Orbitron', sans-serif", category: "display", weights: [400, 500, 600, 700, 800, 900], googleName: "Orbitron" },
   { name: "Bebas Neue", family: "'Bebas Neue', sans-serif", category: "display", weights: [400], googleName: "Bebas+Neue" },
   { name: "Anton", family: "'Anton', sans-serif", category: "display", weights: [400], googleName: "Anton" },
   { name: "Abril Fatface", family: "'Abril Fatface', serif", category: "display", weights: [400], googleName: "Abril+Fatface" },
@@ -46,9 +50,17 @@ export const CURATED_FONTS: FontMeta[] = [
   { name: "Lobster", family: "'Lobster', sans-serif", category: "display", weights: [400], googleName: "Lobster" },
 ];
 
+// Loadable but not offered in the pickers: used only by the "Generic AI default" comparison.
+const HIDDEN_FONTS: FontMeta[] = [
+  { name: "Inter", family: "'Inter', sans-serif", category: "sans-serif", weights: [400, 500, 600, 700], googleName: "Inter" },
+];
+
 export function getFontByName(name: string): FontMeta | undefined {
-  return CURATED_FONTS.find((f) => f.name === name);
+  return CURATED_FONTS.find((f) => f.name === name) ?? HIDDEN_FONTS.find((f) => f.name === name);
 }
+
+/** Fonts that are not served by Google Fonts and need another source. */
+export const NON_GOOGLE_FONTS = new Set(["Cabinet Grotesk"]);
 
 export function buildGoogleFontsUrl(fonts: string[]): string {
   const unique = [...new Set(fonts)].filter(Boolean);

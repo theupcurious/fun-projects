@@ -5,7 +5,7 @@ function srgbToLinear(c: number): number {
   return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
 }
 
-function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
+export function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
   const clean = hex.replace("#", "");
   if (clean.length !== 6 && clean.length !== 3) return null;
   const full =
@@ -48,7 +48,7 @@ export interface ContrastWarning {
 
 // --- HSL utilities for palette inversion ---
 
-function hexToHsl(hex: string): { h: number; s: number; l: number } {
+export function hexToHsl(hex: string): { h: number; s: number; l: number } {
   const rgb = hexToRgb(hex);
   if (!rgb) return { h: 0, s: 0, l: 0 };
   const r = rgb.r / 255, g = rgb.g / 255, b = rgb.b / 255;
@@ -64,7 +64,7 @@ function hexToHsl(hex: string): { h: number; s: number; l: number } {
   return { h: h * 360, s: s * 100, l: l * 100 };
 }
 
-function hslToHex(h: number, s: number, l: number): string {
+export function hslToHex(h: number, s: number, l: number): string {
   s /= 100; l /= 100;
   const a = s * Math.min(l, 1 - l);
   const f = (n: number) => {
@@ -144,36 +144,120 @@ export function invertPalette(
   return newColors;
 }
 
-export function checkPaletteContrast(colors: {
+/** Lightness (0–100) of a hex color in HSL space. */
+export function lightnessOf(hex: string): number {
+  return hexToHsl(hex).l;
+}
+
+/** Relative luminance in [0, 1]. */
+export function relativeLuminance(hex: string): number {
+  return luminance(hex);
+}
+
+/**
+ * Return the color closest to `fg` (same hue and saturation, nearest lightness)
+ * that reaches `min` contrast against `bg`. Tries moving away from the
+ * background first, then the other direction; falls back to black or white.
+ */
+export function ensureContrast(fg: string, bg: string, min: number): string {
+  if (contrastRatio(fg, bg) >= min) return fg;
+  const { h, s, l } = hexToHsl(fg);
+  const bgIsLight = luminance(bg) > 0.18;
+  const directions = bgIsLight ? [-1, 1] : [1, -1];
+
+  for (const dir of directions) {
+    const end = dir < 0 ? 0 : 100;
+    const endHex = hslToHex(h, s, end);
+    if (contrastRatio(endHex, bg) < min) continue;
+    // Binary search for the smallest lightness change that passes.
+    let lo = l;
+    let hi = end;
+    for (let i = 0; i < 18; i++) {
+      const mid = (lo + hi) / 2;
+      if (contrastRatio(hslToHex(h, s, mid), bg) >= min) hi = mid;
+      else lo = mid;
+    }
+    return hslToHex(h, s, hi);
+  }
+  return contrastRatio("#000000", bg) >= contrastRatio("#ffffff", bg) ? "#000000" : "#ffffff";
+}
+
+/** Pick the most readable color for text on `bg`, preferring the palette's own colors. */
+export function bestTextOn(bg: string, preferred: string[], min = 4.5): string {
+  for (const c of preferred) {
+    if (contrastRatio(c, bg) >= min) return c;
+  }
+  const candidates = [...preferred, "#ffffff", "#000000"];
+  return candidates.reduce((best, c) => (contrastRatio(c, bg) > contrastRatio(best, bg) ? c : best));
+}
+
+export interface ContrastCheck {
+  id: "text-bg" | "text-surface" | "muted-bg" | "muted-surface" | "onprimary-primary" | "primary-bg";
+  label: string;
+  fg: string;
+  bg: string;
+  ratio: number;
+  min: number;
+  pass: boolean;
+}
+
+interface CheckablePalette {
   primary: string;
-  secondary: string;
-  accent: string;
   background: string;
   surface: string;
   text: string;
   textMuted: string;
-  border: string;
-}): ContrastWarning[] {
-  const warnings: ContrastWarning[] = [];
+  onPrimary?: string;
+}
 
-  const checks: { a: string; b: string; label: string; min: number }[] = [
-    { a: colors.text, b: colors.background, label: "Text on Background", min: 4.5 },
-    { a: colors.text, b: colors.surface, label: "Text on Surface", min: 4.5 },
-    { a: colors.textMuted, b: colors.background, label: "Muted text on Background", min: 3 },
-    { a: colors.primary, b: colors.background, label: "Primary on Background", min: 3 },
+/** Every WCAG AA pair Vibe checks, pass or fail. */
+export function contrastChecks(colors: CheckablePalette): ContrastCheck[] {
+  const onPrimary = colors.onPrimary ?? bestTextOn(colors.primary, [colors.background, colors.text]);
+  const defs: Omit<ContrastCheck, "ratio" | "pass">[] = [
+    { id: "text-bg", label: "Text on background", fg: colors.text, bg: colors.background, min: 4.5 },
+    { id: "text-surface", label: "Text on surface", fg: colors.text, bg: colors.surface, min: 4.5 },
+    { id: "muted-bg", label: "Muted text on background", fg: colors.textMuted, bg: colors.background, min: 4.5 },
+    { id: "muted-surface", label: "Muted text on surface", fg: colors.textMuted, bg: colors.surface, min: 3 },
+    { id: "onprimary-primary", label: "Button text on primary", fg: onPrimary, bg: colors.primary, min: 4.5 },
+    { id: "primary-bg", label: "Primary on background", fg: colors.primary, bg: colors.background, min: 3 },
   ];
+  return defs.map((d) => {
+    const ratio = Math.round(contrastRatio(d.fg, d.bg) * 100) / 100;
+    return { ...d, ratio, pass: ratio >= d.min };
+  });
+}
 
-  for (const { a, b, label, min } of checks) {
-    const ratio = contrastRatio(a, b);
-    if (ratio < min) {
-      warnings.push({
-        pair: label,
-        ratio: Math.round(ratio * 10) / 10,
-        min,
-        message: `${label}: ${Math.round(ratio * 10) / 10}:1 (needs ${min}:1)`,
-      });
+/**
+ * Nudge lightness (keeping hue and saturation) until every check passes.
+ * Backgrounds are left alone; foreground tokens move.
+ */
+export function autoFixContrast<T extends CheckablePalette>(colors: T): T {
+  const next = { ...colors };
+  next.primary = ensureContrast(next.primary, next.background, 3);
+  // Text must clear both background and surface.
+  next.text = ensureContrast(ensureContrast(next.text, next.background, 4.5), next.surface, 4.5);
+  next.textMuted = ensureContrast(ensureContrast(next.textMuted, next.background, 4.5), next.surface, 3);
+  const currentOn = next.onPrimary ?? bestTextOn(next.primary, [next.background, next.text]);
+  if (contrastRatio(currentOn, next.primary) < 4.5) {
+    const best = bestTextOn(next.primary, [next.background, next.text]);
+    if (contrastRatio(best, next.primary) >= 4.5) {
+      if (next.onPrimary !== undefined) next.onPrimary = best;
+    } else {
+      // Even black/white can't clear 4.5: darken or lighten primary itself.
+      next.primary = ensureContrast(next.primary, best, 4.5);
+      if (next.onPrimary !== undefined) next.onPrimary = best;
     }
   }
+  return next;
+}
 
-  return warnings;
+export function checkPaletteContrast(colors: CheckablePalette): ContrastWarning[] {
+  return contrastChecks(colors)
+    .filter((c) => !c.pass)
+    .map((c) => ({
+      pair: c.label,
+      ratio: Math.round(c.ratio * 10) / 10,
+      min: c.min,
+      message: `${c.label}: ${Math.round(c.ratio * 10) / 10}:1 (needs ${c.min}:1)`,
+    }));
 }

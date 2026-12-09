@@ -77,13 +77,13 @@ function FontPicker({
 
   return (
     <div ref={containerRef} className="relative">
-      <div className="mb-1 text-[11px] text-white/50">{label}</div>
+      <div className="mb-1 text-[11px] text-white/65">{label}</div>
       <button
         onClick={() => setOpen((p) => !p)}
         className="flex w-full items-center justify-between rounded-md border border-white/10 bg-white/5 px-3 py-1.5 text-left text-xs text-white/90 hover:bg-white/10 transition-colors"
       >
         <span style={{ fontFamily: selected?.family }}>{value}</span>
-        <span className="text-white/30 text-[10px]">{selected?.category}</span>
+        <span className="text-white/65 text-[11px]">{selected?.category}</span>
       </button>
 
       {open && (
@@ -97,7 +97,7 @@ function FontPicker({
                 setHighlightIndex(-1);
               }}
               placeholder="Search fonts…"
-              className="w-full bg-transparent text-xs text-white/80 placeholder:text-white/30 outline-none"
+              className="w-full bg-transparent text-xs text-white/80 placeholder:text-white/65 outline-none"
               onKeyDown={(e) => {
                 if (e.key === "ArrowDown") {
                   e.preventDefault();
@@ -127,7 +127,7 @@ function FontPicker({
                 <>
                   {recFont && (
                     <>
-                      <div className="px-3 pt-1.5 pb-0.5 text-[10px] uppercase tracking-wider text-white/30">
+                      <div className="px-3 pt-1.5 pb-0.5 text-[11px] uppercase tracking-wider text-white/65">
                         Recommended
                       </div>
                       <button
@@ -146,7 +146,7 @@ function FontPicker({
                         )}
                       >
                         <span style={{ fontFamily: recFont.family }}>{recFont.name}</span>
-                        <span className="text-white/30 text-[10px]">{recFont.category}</span>
+                        <span className="text-white/65 text-[11px]">{recFont.category}</span>
                       </button>
                       <div className="mx-3 border-t border-white/5" />
                     </>
@@ -171,7 +171,7 @@ function FontPicker({
                         )}
                       >
                         <span style={{ fontFamily: f.family }}>{f.name}</span>
-                        <span className="text-white/30 text-[10px]">{f.category}</span>
+                        <span className="text-white/65 text-[11px]">{f.category}</span>
                       </button>
                     );
                   })}
@@ -203,7 +203,7 @@ export function TypographySection({ typography, onChange, presetId, variants }: 
     <div className="space-y-4">
       {variants && variants.length > 0 && (
         <div>
-          <div className="mb-1.5 text-[10px] uppercase tracking-wider text-white/40">Pairings</div>
+          <div className="mb-1.5 text-[11px] uppercase tracking-wider text-white/65">Pairings</div>
           <div className="flex gap-1.5">
             {variants.map((v) => {
               const active = typographyMatch(typography, v.values);
@@ -218,10 +218,10 @@ export function TypographySection({ typography, onChange, presetId, variants }: 
                       : "border-white/8 bg-white/[0.03] hover:bg-white/[0.06]"
                   )}
                 >
-                  <span className={cn("text-[10px] leading-tight truncate", active ? "text-white/80" : "text-white/40")}>
+                  <span className={cn("text-[11px] leading-tight truncate", active ? "text-white/80" : "text-white/65")}>
                     {v.name}
                   </span>
-                  <span className="text-[9px] text-white/25 truncate">
+                  <span className="text-[11px] text-white/60 truncate">
                     {v.values.headingFont.split(" ")[0]} + {v.values.bodyFont.split(" ")[0]}
                   </span>
                 </button>
@@ -231,7 +231,7 @@ export function TypographySection({ typography, onChange, presetId, variants }: 
         </div>
       )}
 
-      <div className="text-[10px] uppercase tracking-wider text-white/40">Customize</div>
+      <div className="text-[11px] uppercase tracking-wider text-white/65">Customize</div>
       <FontPicker
         label="Heading font"
         value={typography.headingFont}
@@ -253,7 +253,7 @@ export function TypographySection({ typography, onChange, presetId, variants }: 
 
       <div>
         <div className="mb-2 flex justify-between">
-          <span className="text-[11px] text-white/50">Heading weight</span>
+          <span className="text-[11px] text-white/65">Heading weight</span>
           <span className="font-mono text-[11px] text-white/70">{typography.headingWeight}</span>
         </div>
         <Slider
@@ -268,7 +268,7 @@ export function TypographySection({ typography, onChange, presetId, variants }: 
 
       <div>
         <div className="mb-2 flex justify-between">
-          <span className="text-[11px] text-white/50">Body size</span>
+          <span className="text-[11px] text-white/65">Body size</span>
           <span className="font-mono text-[11px] text-white/70">{typography.bodySize}px</span>
         </div>
         <Slider
@@ -283,7 +283,7 @@ export function TypographySection({ typography, onChange, presetId, variants }: 
 
       <div>
         <div className="mb-2 flex justify-between">
-          <span className="text-[11px] text-white/50">Letter spacing</span>
+          <span className="text-[11px] text-white/65">Letter spacing</span>
           <span className="font-mono text-[11px] text-white/70">
             {(typography.letterSpacing * 0.02).toFixed(2)}em
           </span>
@@ -299,7 +299,7 @@ export function TypographySection({ typography, onChange, presetId, variants }: 
       </div>
 
       <div>
-        <div className="mb-2 text-[11px] text-white/50">Heading style</div>
+        <div className="mb-2 text-[11px] text-white/65">Heading style</div>
         <div className="flex gap-1.5">
           {TRANSFORM_OPTIONS.map((opt) => (
             <button
@@ -309,7 +309,7 @@ export function TypographySection({ typography, onChange, presetId, variants }: 
                 "flex-1 rounded-md border px-2 py-1.5 text-xs transition-colors",
                 typography.headingTransform === opt.value
                   ? "border-white/30 bg-white/15 text-white"
-                  : "border-white/10 bg-white/5 text-white/50 hover:bg-white/10"
+                  : "border-white/10 bg-white/5 text-white/65 hover:bg-white/10"
               )}
             >
               {opt.label}

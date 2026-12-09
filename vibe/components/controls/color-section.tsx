@@ -3,19 +3,27 @@
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { HexColorPicker, HexColorInput } from "react-colorful";
-import type { ColorPalette } from "@/lib/types";
-import { checkPaletteContrast } from "@/lib/contrast";
+import type { ColorPalette, ResolvedPalette, ThemeMode } from "@/lib/types";
+import { PaletteDropzone } from "@/components/palette-dropzone";
 import type { ColorVariant } from "@/lib/variants";
 import { colorsMatch } from "@/lib/variants";
 import { cn } from "@/lib/utils";
 
 interface ColorSectionProps {
-  colors: ColorPalette;
+  colors: ResolvedPalette;
   onChange: (colors: ColorPalette) => void;
   variants?: ColorVariant[];
+  mode: ThemeMode;
 }
 
-const TOKEN_LABELS: { key: keyof ColorPalette; label: string; hint: string }[] = [
+const SEMANTIC_LABELS: { key: keyof ResolvedPalette; label: string; hint: string }[] = [
+  { key: "onPrimary", label: "On primary", hint: "Text on primary buttons" },
+  { key: "success", label: "Success", hint: "Positive status" },
+  { key: "warning", label: "Warning", hint: "Needs attention" },
+  { key: "error", label: "Error", hint: "Destructive, invalid" },
+];
+
+const TOKEN_LABELS: { key: keyof ResolvedPalette; label: string; hint: string }[] = [
   { key: "primary", label: "Primary", hint: "CTAs, key actions" },
   { key: "secondary", label: "Secondary", hint: "Supporting accent" },
   { key: "accent", label: "Accent", hint: "Highlights, badges" },
@@ -90,9 +98,9 @@ function ColorSwatch({
         />
         <div className="min-w-0 flex-1 text-left">
           <div className="text-xs font-medium text-white/90">{label}</div>
-          <div className="text-[10px] text-white/40">{hint}</div>
+          <div className="text-[11px] text-white/60">{hint}</div>
         </div>
-        <div className="font-mono text-[10px] text-white/40">{value.toUpperCase()}</div>
+        <div className="font-mono text-[11px] text-white/65">{value.toUpperCase()}</div>
       </button>
 
       {open &&
@@ -104,7 +112,7 @@ function ColorSwatch({
           >
             <HexColorPicker color={value} onChange={onChange} />
             <div className="mt-2 flex items-center gap-1.5">
-              <span className="font-mono text-xs text-white/40">#</span>
+              <span className="font-mono text-xs text-white/65">#</span>
               <HexColorInput
                 color={value}
                 onChange={onChange}
@@ -119,10 +127,8 @@ function ColorSwatch({
   );
 }
 
-export function ColorSection({ colors, onChange, variants }: ColorSectionProps) {
-  const warnings = checkPaletteContrast(colors);
-
-  function update(key: keyof ColorPalette, value: string) {
+export function ColorSection({ colors, onChange, variants, mode }: ColorSectionProps) {
+  function update(key: keyof ResolvedPalette, value: string) {
     onChange({ ...colors, [key]: value });
   }
 
@@ -130,7 +136,7 @@ export function ColorSection({ colors, onChange, variants }: ColorSectionProps) 
     <div className="space-y-1">
       {variants && variants.length > 0 && (
         <div className="mb-3">
-          <div className="mb-1.5 text-[10px] uppercase tracking-wider text-white/40">Palettes</div>
+          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/65">Palettes</div>
           <div className="flex gap-1.5">
             {variants.map((v) => {
               const active = colorsMatch(colors, v.values);
@@ -151,8 +157,8 @@ export function ColorSection({ colors, onChange, variants }: ColorSectionProps) 
                     ))}
                   </div>
                   <span className={cn(
-                    "text-[10px] leading-tight",
-                    active ? "text-white/80" : "text-white/40"
+                    "text-[11px] leading-tight",
+                    active ? "text-white" : "text-white/65"
                   )}>
                     {v.name}
                   </span>
@@ -163,29 +169,27 @@ export function ColorSection({ colors, onChange, variants }: ColorSectionProps) 
         </div>
       )}
 
-      <div className="mb-1.5 text-[10px] uppercase tracking-wider text-white/40">Customize</div>
+      <div className="mb-3">
+        <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/65">From an image</div>
+        <PaletteDropzone compact mode={mode} onExtract={(palette) => onChange(palette)} />
+      </div>
+
+      <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/65">Core tokens</div>
       {TOKEN_LABELS.map(({ key, label, hint }) => (
         <ColorSwatch
           key={key}
-          value={colors[key]}
+          value={colors[key] as string}
           label={label}
           hint={hint}
           onChange={(v) => update(key, v)}
         />
       ))}
 
-      {warnings.length > 0 && (
-        <div className="mt-3 rounded-md border border-amber-500/20 bg-amber-500/10 px-3 py-2">
-          <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-amber-400">
-            Contrast warnings
-          </div>
-          {warnings.map((w) => (
-            <div key={w.pair} className="text-[10px] text-amber-300/80">
-              {w.message}
-            </div>
-          ))}
-        </div>
-      )}
+      <div className="mb-1.5 mt-3 text-[11px] font-semibold uppercase tracking-wider text-white/65">Semantic tokens</div>
+      <p className="mb-1 px-2 text-[11px] leading-relaxed text-white/60">Derived for contrast until you set them.</p>
+      {SEMANTIC_LABELS.map(({ key, label, hint }) => (
+        <ColorSwatch key={key} value={colors[key] as string} label={label} hint={hint} onChange={(v) => update(key, v)} />
+      ))}
     </div>
   );
 }

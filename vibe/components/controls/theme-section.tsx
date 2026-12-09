@@ -11,7 +11,7 @@ interface ThemeSectionProps {
 export function ThemeSection({ mode, onChange }: ThemeSectionProps) {
   return (
     <div>
-      <div className="mb-2 text-[11px] text-white/50">Theme mode</div>
+      <div className="mb-2 text-[11px] text-white/65">Theme mode</div>
       <div className="flex gap-2">
         {(["light", "dark"] as ThemeMode[]).map((m) => (
           <button
@@ -21,7 +21,7 @@ export function ThemeSection({ mode, onChange }: ThemeSectionProps) {
               "flex flex-1 items-center justify-center gap-2 rounded-md border px-3 py-2.5 text-sm transition-colors",
               mode === m
                 ? "border-white/30 bg-white/15 text-white"
-                : "border-white/10 bg-white/5 text-white/50 hover:bg-white/10"
+                : "border-white/10 bg-white/5 text-white/65 hover:bg-white/10"
             )}
           >
             <span

@@ -19,7 +19,7 @@ export function ShapeSection({ shape, onChange }: ShapeSectionProps) {
   return (
     <div className="space-y-4">
       <div>
-        <div className="mb-1.5 text-[10px] uppercase tracking-wider text-white/40">Presets</div>
+        <div className="mb-1.5 text-[11px] uppercase tracking-wider text-white/65">Presets</div>
         <div className="flex gap-1.5">
           {SHAPE_VARIANTS.map((v) => {
             const active = shapeMatch(shape, v.values);
@@ -39,8 +39,8 @@ export function ShapeSection({ shape, onChange }: ShapeSectionProps) {
                   style={{ borderRadius: `${v.values.borderRadius}px` }}
                 />
                 <span className={cn(
-                  "text-[10px] leading-tight",
-                  active ? "text-white/80" : "text-white/40"
+                  "text-[11px] leading-tight",
+                  active ? "text-white/80" : "text-white/65"
                 )}>
                   {v.name}
                 </span>
@@ -50,10 +50,10 @@ export function ShapeSection({ shape, onChange }: ShapeSectionProps) {
         </div>
       </div>
 
-      <div className="text-[10px] uppercase tracking-wider text-white/40">Customize</div>
+      <div className="text-[11px] uppercase tracking-wider text-white/65">Customize</div>
       <div>
         <div className="mb-2 flex justify-between">
-          <span className="text-[11px] text-white/50">Border radius</span>
+          <span className="text-[11px] text-white/65">Border radius</span>
           <span className="font-mono text-[11px] text-white/70">{shape.borderRadius}px</span>
         </div>
         <Slider
@@ -64,7 +64,7 @@ export function ShapeSection({ shape, onChange }: ShapeSectionProps) {
           onValueChange={(v) => update("borderRadius", Array.isArray(v) ? v[0] : v)}
           className="w-full"
         />
-        <div className="mt-1 flex justify-between text-[9px] text-white/25">
+        <div className="mt-1 flex justify-between text-[11px] text-white/60">
           <span>Sharp</span>
           <span>Pill</span>
         </div>

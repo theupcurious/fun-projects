@@ -1,104 +1,213 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import type { DesignLanguage, PresetId, ThemeMode } from "@/lib/types";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type {
+  ColorPalette,
+  DesignLanguage,
+  PresetId,
+  PreviewView,
+  PreviewViewport,
+  ResolvedDesign,
+  ResolvedPalette,
+  TokenGroup,
+} from "@/lib/types";
 import { DEFAULT_DESIGN, getPreset, getRandomDesign } from "@/lib/presets";
 import { useHistory } from "@/lib/use-history";
-import { readDesignFromUrl } from "@/lib/url-state";
+import { encodeDesignToHash, readDesignFromUrl } from "@/lib/url-state";
+import { loadSnapshots, loadWork, newSnapshot, saveSnapshots, saveWork, type Snapshot } from "@/lib/storage";
+import { lockGroup, resolveDesign, toneBaselineOf, toneDrivenGroups, unlockGroup } from "@/lib/resolve";
+import { autoFixContrast, invertPalette } from "@/lib/contrast";
+import { getBrief, languageName, projectLabel, toneForPreset } from "@/lib/design-brief";
+import { GENERIC_DEFAULT } from "@/lib/generic-default";
+import { getColorVariants, getTypographyVariants } from "@/lib/variants";
 import { MoodPicker } from "@/components/mood-picker";
 import { ColorSection } from "@/components/controls/color-section";
 import { TypographySection } from "@/components/controls/typography-section";
 import { ShapeSection } from "@/components/controls/shape-section";
 import { ComponentSection } from "@/components/controls/component-section";
 import { ThemeSection } from "@/components/controls/theme-section";
+import { MotionSection } from "@/components/controls/motion-section";
 import { BriefSection } from "@/components/controls/brief-section";
 import { PreviewFrame } from "@/components/preview/preview-frame";
-import { PreviewNav } from "@/components/preview/preview-nav";
-import { PreviewHero } from "@/components/preview/preview-hero";
-import { PreviewCards } from "@/components/preview/preview-cards";
-import { PreviewQuote } from "@/components/preview/preview-quote";
-import { PreviewCta } from "@/components/preview/preview-cta";
-import { PreviewFooter } from "@/components/preview/preview-footer";
+import { PreviewTemplate } from "@/components/preview/templates";
+import { PreviewToolbar, type CompareTarget } from "@/components/preview-toolbar";
+import { ContrastBadge, ContrastList } from "@/components/contrast-badge";
+import { SnapshotsPanel } from "@/components/snapshots-panel";
 import { ExportBar } from "@/components/export-bar";
 import { FontLoader } from "@/components/font-loader";
 import { WelcomeScreen } from "@/components/welcome-screen";
 import { GuidedFlow } from "@/components/guided-flow";
 import { LanguageSummary } from "@/components/language-summary";
 import { cn } from "@/lib/utils";
-import { invertPalette } from "@/lib/contrast";
-import { getColorVariants, getTypographyVariants } from "@/lib/variants";
-import { getBrief, toneForPreset } from "@/lib/design-brief";
 
-type CustomizeSection = "color" | "type" | "shape" | "components" | "theme";
+type SideTab = "brief" | "tokens" | "summary";
+type TokenSection = "color" | "type" | "shape" | "components" | "motion" | "theme";
+type AppView = "welcome" | "guided" | "editor";
 
-const CUSTOMIZE_SECTIONS: { id: CustomizeSection; label: string }[] = [
-  { id: "color", label: "Color" },
-  { id: "type", label: "Type" },
-  { id: "shape", label: "Shape" },
+const SIDE_TABS: { id: SideTab; label: string }[] = [
+  { id: "brief", label: "Brief" },
+  { id: "tokens", label: "Tokens" },
+  { id: "summary", label: "Summary & checks" },
+];
+
+const TOKEN_SECTIONS: { id: TokenSection; label: string; group?: TokenGroup }[] = [
+  { id: "color", label: "Color", group: "color" },
+  { id: "type", label: "Type", group: "type" },
+  { id: "shape", label: "Shape", group: "shape" },
   { id: "components", label: "Components" },
+  { id: "motion", label: "Motion" },
   { id: "theme", label: "Theme" },
 ];
 
-function SectionHeader({
-  label,
-  active,
-  onClick,
-}: {
-  label: string;
-  active: boolean;
-  onClick: () => void;
-}) {
+const CORE_COLOR_KEYS = ["primary", "secondary", "accent", "background", "surface", "text", "textMuted", "border"] as const;
+const SEMANTIC_KEYS = ["onPrimary", "success", "warning", "error"] as const;
+
+/**
+ * Store an edited palette. Core tokens are always stored; semantic tokens only
+ * when the user set them (so derived ones keep tracking primary/background).
+ */
+function storePalette(prev: ColorPalette, resolvedPrev: ResolvedPalette, next: Partial<ResolvedPalette>): ColorPalette {
+  const out = {} as ColorPalette;
+  for (const k of CORE_COLOR_KEYS) out[k] = next[k] ?? prev[k];
+  for (const k of SEMANTIC_KEYS) {
+    const v = next[k];
+    if (prev[k] !== undefined) out[k] = v ?? prev[k];
+    else if (v !== undefined && v !== resolvedPrev[k]) out[k] = v;
+  }
+  return out;
+}
+
+function SectionHeader({ label, active, onClick, note }: { label: string; active: boolean; onClick: () => void; note?: string }) {
   return (
     <button
       onClick={onClick}
+      aria-expanded={active}
       className={cn(
-        "flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-xs font-semibold uppercase tracking-widest transition-colors",
-        active ? "text-white" : "text-white/40 hover:text-white/70"
+        "flex w-full items-center justify-between rounded-md px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest transition-colors",
+        active ? "text-white" : "text-white/70 hover:text-white"
       )}
     >
-      {label}
-      <svg
-        viewBox="0 0 10 10"
-        className={cn("h-3 w-3 transition-transform", active ? "rotate-180" : "")}
-        fill="none"
-      >
+      <span>
+        {label}
+        {note && <span className="ml-2 text-[11px] font-normal normal-case tracking-normal text-white/60">{note}</span>}
+      </span>
+      <svg viewBox="0 0 10 10" className={cn("h-3 w-3 transition-transform", active ? "rotate-180" : "")} fill="none" aria-hidden>
         <path d="M2 4l3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </button>
   );
 }
 
-export default function Page() {
-  const { state: lang, set: setLang, undo, redo, canUndo, canRedo } = useHistory<DesignLanguage>(DEFAULT_DESIGN);
-  const [showCustomize, setShowCustomize] = useState(false);
-  const [showDirections, setShowDirections] = useState(false);
-  const [openCustomizeSection, setOpenCustomizeSection] = useState<CustomizeSection | null>(null);
-  const [mobileTab, setMobileTab] = useState<"controls" | "preview">("controls");
+function Viewport({
+  lang,
+  view,
+  viewport,
+  label,
+  fitDesktop = false,
+}: {
+  lang: ResolvedDesign;
+  view: PreviewView;
+  viewport: PreviewViewport;
+  label: string;
+  fitDesktop?: boolean;
+}) {
+  if (viewport === "mobile") {
+    return (
+      <div className="flex h-full justify-center overflow-hidden bg-[#161616] py-4">
+        <div className="h-full w-[390px] max-w-full overflow-hidden rounded-[28px] border-[6px] border-[#2a2a2a] shadow-2xl">
+          <PreviewFrame lang={lang} label={label}>
+            <PreviewTemplate lang={lang} view={view} />
+          </PreviewFrame>
+        </div>
+      </div>
+    );
+  }
+  if (fitDesktop) {
+    return (
+      <FitWidth minWidth={1100}>
+        <PreviewFrame lang={lang} label={label}>
+          <PreviewTemplate lang={lang} view={view} />
+        </PreviewFrame>
+      </FitWidth>
+    );
+  }
+  return (
+    <PreviewFrame lang={lang} label={label}>
+      <PreviewTemplate lang={lang} view={view} />
+    </PreviewFrame>
+  );
+}
 
-  type AppView = "welcome" | "guided" | "editor";
-  const [view, setView] = useState<AppView>("welcome");
+/**
+ * Lays children out at `minWidth` and scales them down to fit, so a half-width
+ * compare pane still shows the desktop layout instead of collapsing to mobile.
+ */
+function FitWidth({ minWidth, children }: { minWidth: number; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState({ w: minWidth, h: 800 });
 
   useEffect(() => {
-    const fromUrl = readDesignFromUrl();
-    if (fromUrl) {
-      const timer = window.setTimeout(() => {
-        setLang(fromUrl);
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setBox({ w: e.contentRect.width, h: e.contentRect.height }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const scale = Math.min(1, box.w / minWidth);
+  const width = scale < 1 ? minWidth : box.w;
+  return (
+    <div ref={ref} className="h-full w-full overflow-hidden">
+      <div style={{ width, height: box.h / scale, transform: `scale(${scale})`, transformOrigin: "top left" }}>{children}</div>
+    </div>
+  );
+}
+
+export default function Page() {
+  const { state: lang, set: setLang, reset, undo, redo, canUndo, canRedo } = useHistory<DesignLanguage>(DEFAULT_DESIGN);
+  const [hydrated, setHydrated] = useState(false);
+  const [view, setView] = useState<AppView>("welcome");
+  const [hasWork, setHasWork] = useState(false);
+  const [sideTab, setSideTab] = useState<SideTab>("brief");
+  const [openToken, setOpenToken] = useState<TokenSection | null>("color");
+  const [showDirections, setShowDirections] = useState(false);
+  const [mobileTab, setMobileTab] = useState<"controls" | "preview">("controls");
+  const [previewView, setPreviewView] = useState<PreviewView>("page");
+  const [viewport, setViewport] = useState<PreviewViewport>("desktop");
+  const [compare, setCompare] = useState<CompareTarget>("off");
+  const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
+
+  const resolved = useMemo(() => resolveDesign(lang), [lang]);
+  const brief = getBrief(lang);
+
+  // Restore: a shared link wins, then autosaved work. Deferred a tick so the
+  // first client render matches the static HTML.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const fromUrl = readDesignFromUrl();
+      const saved = loadWork();
+      setSnapshots(loadSnapshots());
+      if (fromUrl) {
+        reset(fromUrl);
         setView("editor");
-      }, 0);
-      return () => window.clearTimeout(timer);
-    }
-  }, [setLang]);
+        setHasWork(true);
+      } else if (saved) {
+        reset(saved.lang);
+        setView(saved.view === "editor" ? "editor" : "welcome");
+        setHasWork(true);
+      }
+      setHydrated(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [reset]);
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "development") return;
-
-    const scripts = Array.from(document.querySelectorAll("script"));
-    const unexpected = scripts.filter((el) => {
+    const unexpected = Array.from(document.querySelectorAll("script")).filter((el) => {
       const src = el.getAttribute("src");
       if (!src) return false; // ignore inline Next data scripts
       return !src.includes("/_next/") && !src.startsWith(window.location.origin);
     });
-
     if (unexpected.length > 0) {
       console.warn(
         "[Vibe] Non-Next scripts detected (likely extension/devtool injection):",
@@ -107,59 +216,112 @@ export default function Page() {
     }
   }, []);
 
+  // Autosave + keep the URL hash shareable while editing.
+  useEffect(() => {
+    if (!hydrated || view !== "editor") return;
+    saveWork(lang, "editor");
+    const hash = encodeDesignToHash(lang);
+    if (window.location.hash !== hash) window.history.replaceState(null, "", hash);
+  }, [lang, view, hydrated]);
+
+  function goEditor() {
+    setView("editor");
+    setHasWork(true);
+  }
+
+  function goWelcome() {
+    saveWork(lang, "welcome");
+    window.history.replaceState(null, "", window.location.pathname);
+    setView("welcome");
+  }
+
   function selectPreset(id: PresetId) {
     const preset = getPreset(id);
-    if (preset) {
-      setLang((current) => ({
-        ...preset.values,
-        designBrief: {
-          ...getBrief(current),
-          tone: toneForPreset(id),
-        },
-      }));
-      setShowDirections(false);
-    }
-  }
-
-  function resetToDefault() {
-    setLang(DEFAULT_DESIGN);
-  }
-
-  function randomize() {
+    if (!preset) return;
     setLang((current) => ({
-      ...getRandomDesign(),
-      designBrief: getBrief(current),
+      ...preset.values,
+      designBrief: { ...getBrief(current), tone: toneForPreset(id) },
+      toneBaseline: toneForPreset(id),
+      toneLocks: [],
     }));
     setShowDirections(false);
   }
 
-  function handleGuidedComplete(presetId: PresetId, mode: ThemeMode, designBrief = getBrief(lang)) {
-    const preset = getPreset(presetId);
-    if (preset) {
-      const design = { ...preset.values };
-      if (mode !== design.mode) {
-        design.mode = mode;
-        design.colors = invertPalette(design.colors, mode === "dark");
-      }
-      design.designBrief = designBrief;
-      setLang(design);
-    }
+  function randomize() {
+    const random = getRandomDesign();
+    setLang((current) => ({
+      ...random,
+      designBrief: { ...getBrief(current), tone: random.toneBaseline ?? getBrief(current).tone },
+    }));
     setShowDirections(false);
-    setView("editor");
   }
 
-  const activeFonts = useMemo(
-    () => [lang.typography.headingFont, lang.typography.bodyFont, lang.typography.monoFont],
-    [lang.typography.headingFont, lang.typography.bodyFont, lang.typography.monoFont]
-  );
+  function autoFix() {
+    setLang((l) => {
+      const r = resolveDesign(l);
+      const fixed = autoFixContrast(r.colors);
+      return lockGroup({ ...l, colors: storePalette(l.colors, r.colors, fixed) }, "color");
+    });
+  }
+
+  function editColors(next: Partial<ResolvedPalette>) {
+    setLang((l) => {
+      const r = resolveDesign(l);
+      // Start from what the user saw (tone included), so nothing jumps.
+      const seen = storePalette(l.colors, r.colors, { ...pickCore(r.colors), ...next });
+      return lockGroup({ ...l, colors: seen, toneBaseline: toneBaselineOf(l) }, "color");
+    });
+  }
+
+  function saveSnapshot(name: string) {
+    const snap = newSnapshot(name || `${languageName(lang)} ${snapshots.length + 1}`, lang);
+    const list = [snap, ...snapshots];
+    setSnapshots(list);
+    saveSnapshots(list);
+  }
+
+  function deleteSnapshot(s: Snapshot) {
+    const list = snapshots.filter((x) => x.id !== s.id);
+    setSnapshots(list);
+    saveSnapshots(list);
+    if (compare === `snapshot:${s.id}`) setCompare("off");
+  }
+
+  const compareLang = useMemo<ResolvedDesign | null>(() => {
+    if (compare === "off") return null;
+    if (compare === "generic") return resolveDesign({ ...GENERIC_DEFAULT, designBrief: brief });
+    const snap = snapshots.find((s) => `snapshot:${s.id}` === compare);
+    if (!snap) return null;
+    // Same project type on both sides, so the comparison is about the language.
+    return resolveDesign({ ...snap.lang, designBrief: { ...getBrief(snap.lang), projectType: brief.projectType } });
+  }, [compare, snapshots, brief]);
+
+  const compareLabel = compare === "generic" ? "Before: Generic AI default" : `Snapshot: ${snapshots.find((s) => `snapshot:${s.id}` === compare)?.name ?? ""}`;
+
+  const activeFonts = useMemo(() => {
+    const t = resolved.typography;
+    const fonts = [t.headingFont, t.bodyFont, t.monoFont];
+    if (compareLang) fonts.push(compareLang.typography.headingFont, compareLang.typography.bodyFont);
+    return fonts;
+  }, [resolved.typography, compareLang]);
+
+  const locks = lang.toneLocks ?? [];
+  const driven = toneDrivenGroups(lang);
+  const presetName = lang.presetId ? getPreset(lang.presetId)?.name : null;
+
+  if (!hydrated) return <div className="h-screen bg-[#0d0d0d]" />;
 
   if (view === "welcome") {
     return (
       <div className="h-screen bg-[#0d0d0d]">
         <WelcomeScreen
           onStartGuided={() => setView("guided")}
-          onSkip={() => setView("editor")}
-          onSelectPreset={(id) => { selectPreset(id); setView("editor"); }}
+          onSkip={goEditor}
+          onSelectPreset={(id) => {
+            selectPreset(id);
+            goEditor();
+          }}
+          resume={hasWork ? { name: languageName(lang), lang: resolved, onResume: goEditor } : undefined}
         />
       </div>
     );
@@ -169,7 +331,11 @@ export default function Page() {
     return (
       <div className="h-screen bg-[#0d0d0d]">
         <GuidedFlow
-          onComplete={handleGuidedComplete}
+          onComplete={(design) => {
+            setLang(design);
+            setShowDirections(false);
+            goEditor();
+          }}
           onBack={() => setView("welcome")}
         />
       </div>
@@ -181,22 +347,25 @@ export default function Page() {
       <FontLoader fonts={activeFonts} />
 
       <div className="flex h-screen flex-col bg-[#0d0d0d] text-white">
-        {/* Top bar */}
-        <header className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-          <div className="flex items-center gap-3">
-            <span className="text-sm font-semibold tracking-tight text-white">Vibe</span>
-            <span className="text-xs text-white/50">Design Language Generator</span>
-            <div className="flex items-center gap-0.5 ml-2 border-l border-white/10 pl-3">
+        <header className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5">
+          <div className="flex min-w-0 items-center gap-3">
+            <button
+              onClick={goWelcome}
+              title="Back to start (your work is saved)"
+              className="rounded px-1 text-sm font-semibold tracking-tight text-white transition-opacity hover:opacity-75"
+            >
+              Vibe
+            </button>
+            <span className="hidden text-xs text-white/65 md:inline">Design Language Generator</span>
+            <div className="ml-1 flex items-center gap-0.5 border-l border-white/10 pl-3">
               <button
                 onClick={undo}
                 disabled={!canUndo}
-                title="Undo (Cmd+Z)"
-                className={cn(
-                  "rounded p-1 transition-colors",
-                  canUndo ? "text-white/50 hover:text-white hover:bg-white/10" : "text-white/15 cursor-default"
-                )}
+                title="Undo (⌘Z)"
+                aria-label="Undo"
+                className={cn("rounded p-1.5 transition-colors", canUndo ? "text-white/75 hover:bg-white/10 hover:text-white" : "cursor-default text-white/25")}
               >
-                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
+                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden>
                   <path d="M4 7h8a3 3 0 0 1 0 6H9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                   <path d="M7 4L4 7l3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
@@ -204,13 +373,11 @@ export default function Page() {
               <button
                 onClick={redo}
                 disabled={!canRedo}
-                title="Redo (Cmd+Shift+Z)"
-                className={cn(
-                  "rounded p-1 transition-colors",
-                  canRedo ? "text-white/50 hover:text-white hover:bg-white/10" : "text-white/15 cursor-default"
-                )}
+                title="Redo (⌘⇧Z)"
+                aria-label="Redo"
+                className={cn("rounded p-1.5 transition-colors", canRedo ? "text-white/75 hover:bg-white/10 hover:text-white" : "cursor-default text-white/25")}
               >
-                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
+                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden>
                   <path d="M12 7H4a3 3 0 0 0 0 6h3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                   <path d="M9 4l3 3-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
@@ -218,19 +385,18 @@ export default function Page() {
             </div>
             <button
               onClick={randomize}
-              title="Surprise me — random preset + variant"
-              className="rounded-md border border-white/10 px-2.5 py-1 text-[11px] text-white/45 transition-colors hover:border-white/20 hover:text-white/75 sm:min-w-0"
+              title="Surprise me: random preset + variant"
+              className="rounded-md border border-white/15 px-2.5 py-1 text-xs text-white/75 transition-colors hover:border-white/30 hover:text-white"
             >
               Surprise
             </button>
           </div>
-          <div className="hidden items-center gap-2 text-[11px] text-white/35 sm:flex">
-            <span>by</span>
-            <span className="text-white/50">Upcurious</span>
+          <div className="flex items-center gap-3">
+            <ContrastBadge colors={resolved.colors} onAutoFix={autoFix} />
+            <span className="hidden text-xs text-white/60 lg:inline">by Upcurious</span>
           </div>
         </header>
 
-        {/* Mobile tab bar */}
         <div className="flex border-b border-white/10 md:hidden">
           {(["controls", "preview"] as const).map((tab) => (
             <button
@@ -238,7 +404,7 @@ export default function Page() {
               onClick={() => setMobileTab(tab)}
               className={cn(
                 "flex-1 py-2.5 text-xs font-medium capitalize transition-colors",
-                mobileTab === tab ? "text-white border-b border-white" : "text-white/40"
+                mobileTab === tab ? "border-b border-white text-white" : "text-white/65"
               )}
             >
               {tab}
@@ -246,119 +412,105 @@ export default function Page() {
           ))}
         </div>
 
-        {/* Main layout */}
         <div className="flex flex-1 overflow-hidden">
-          {/* Controls panel */}
           <aside
             className={cn(
               "flex flex-col overflow-hidden border-r border-white/10 bg-[#111111]",
-              "w-full md:w-80 lg:w-[320px]",
+              "w-full md:w-80 lg:w-[340px]",
               mobileTab === "preview" ? "hidden md:flex" : "flex"
             )}
           >
-            <div className="flex-1 overflow-y-auto">
-              {/* Instruction */}
-              <div className="border-b border-white/10 px-3 py-3">
-                <p className="text-[11px] leading-relaxed text-white/50">
-                  Answer the brief, tune the language, then{" "}
-                  <span className="text-white/80">Copy prompt</span>{" "}
-                  into Cursor, Claude, or ChatGPT.
-                </p>
-              </div>
-
-              <div className="border-b border-white/10 px-3 py-3">
-                <LanguageSummary lang={lang} />
-              </div>
-
-              <div className="border-b border-white/10 px-3 py-3">
-                <BriefSection
-                  compact
-                  brief={getBrief(lang)}
-                  onChange={(designBrief) => setLang((l) => ({ ...l, designBrief }))}
-                />
-              </div>
-
-              {/* Mood picker — collapsed after a direction is chosen */}
-              <div className="border-b border-white/5 px-3 py-3">
+            <div role="tablist" aria-label="Editor sections" className="flex shrink-0 border-b border-white/10 px-2 pt-2">
+              {SIDE_TABS.map((t) => (
                 <button
-                  onClick={() => setShowDirections((p) => !p)}
-                  className="flex w-full items-center justify-between rounded-md px-1 py-1 text-left text-xs text-white/55 transition-colors hover:text-white/80"
-                >
-                  <span className="font-medium">Change direction</span>
-                  <span className="text-[10px] text-white/30">
-                    {showDirections ? "Hide" : lang.presetId ?? "Open"}
-                  </span>
-                </button>
-                {showDirections && (
-                  <div className="mt-3">
-                    <MoodPicker
-                      selectedId={lang.presetId}
-                      onSelect={selectPreset}
-                    />
-                  </div>
-                )}
-              </div>
-
-              {/* Customize toggle */}
-              <div className="border-b border-white/5">
-                <button
-                  onClick={() => setShowCustomize((p) => !p)}
+                  key={t.id}
+                  role="tab"
+                  aria-selected={sideTab === t.id}
+                  onClick={() => setSideTab(t.id)}
                   className={cn(
-                    "flex w-full items-center justify-between px-3 py-2 text-xs transition-colors",
-                    showCustomize ? "text-white/60" : "text-white/30 hover:text-white/50"
+                    "-mb-px flex-1 whitespace-nowrap border-b-2 px-1.5 pb-2 pt-1 text-xs font-medium transition-colors",
+                    sideTab === t.id ? "border-white text-white" : "border-transparent text-white/65 hover:text-white"
                   )}
                 >
-                  <span className="font-medium">Customize</span>
-                  <svg
-                    viewBox="0 0 10 10"
-                    className={cn("h-3 w-3 transition-transform", showCustomize ? "rotate-180" : "")}
-                    fill="none"
-                  >
-                    <path d="M2 4l3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
+                  {t.label}
                 </button>
-              </div>
+              ))}
+            </div>
 
-              {/* Customization sections — hidden by default */}
-              {showCustomize && (
+            <div className="flex-1 overflow-y-auto" role="tabpanel">
+              {sideTab === "brief" && (
                 <>
-                  {CUSTOMIZE_SECTIONS.map(({ id, label }) => (
-                    <div key={id} className="border-b border-white/5">
+                  <div className="border-b border-white/10 px-3 py-3">
+                    <button
+                      onClick={() => setShowDirections((p) => !p)}
+                      aria-expanded={showDirections}
+                      className="flex w-full items-center justify-between rounded-md border border-white/10 bg-white/[0.04] px-3 py-2 text-left transition-colors hover:bg-white/[0.07]"
+                    >
+                      <span>
+                        <span className="block text-[11px] uppercase tracking-wider text-white/60">Direction</span>
+                        <span className="text-sm font-medium text-white">{presetName ?? "Custom"}</span>
+                      </span>
+                      <span className="text-xs text-white/70">{showDirections ? "Hide" : "Change"}</span>
+                    </button>
+                    {showDirections && (
+                      <div className="mt-3">
+                        <MoodPicker selectedId={lang.presetId} onSelect={selectPreset} />
+                      </div>
+                    )}
+                  </div>
+                  <div className="px-3 py-4">
+                    <BriefSection
+                      brief={brief}
+                      onChange={(designBrief) => setLang((l) => ({ ...l, designBrief, toneBaseline: toneBaselineOf(l) }))}
+                      locks={locks}
+                      onUnlock={(g) => setLang((l) => unlockGroup(l, g, l.presetId ? getPreset(l.presetId)?.values : undefined))}
+                    />
+                  </div>
+                </>
+              )}
+
+              {sideTab === "tokens" && (
+                <div>
+                  <p className="border-b border-white/10 px-3 py-2.5 text-[11px] leading-relaxed text-white/65">
+                    Values shown include tone adjustments. Editing a group locks it from the tone sliders.
+                  </p>
+                  {TOKEN_SECTIONS.map(({ id, label, group }) => (
+                    <div key={id} className="border-b border-white/10">
                       <SectionHeader
                         label={label}
-                        active={openCustomizeSection === id}
-                        onClick={() =>
-                          setOpenCustomizeSection(openCustomizeSection === id ? null : id)
-                        }
+                        active={openToken === id}
+                        onClick={() => setOpenToken(openToken === id ? null : id)}
+                        note={group ? (locks.includes(group) ? "🔒 manual" : driven.includes(group) ? "tone-adjusted" : undefined) : undefined}
                       />
-                      {openCustomizeSection === id && (
+                      {openToken === id && (
                         <div className="px-3 pb-4">
                           {id === "color" && (
                             <ColorSection
-                              colors={lang.colors}
-                              onChange={(c) => setLang((l) => ({ ...l, colors: c }))}
+                              colors={resolved.colors}
+                              mode={lang.mode}
+                              onChange={editColors}
                               variants={lang.presetId ? getColorVariants(lang.presetId) : undefined}
                             />
                           )}
                           {id === "type" && (
                             <TypographySection
-                              typography={lang.typography}
-                              onChange={(t) => setLang((l) => ({ ...l, typography: t }))}
+                              typography={resolved.typography}
+                              onChange={(t) => setLang((l) => lockGroup({ ...l, typography: t, toneBaseline: toneBaselineOf(l) }, "type"))}
                               presetId={lang.presetId}
                               variants={lang.presetId ? getTypographyVariants(lang.presetId) : undefined}
                             />
                           )}
                           {id === "shape" && (
                             <ShapeSection
-                              shape={lang.shape}
-                              onChange={(s) => setLang((l) => ({ ...l, shape: s }))}
+                              shape={resolved.shape}
+                              onChange={(s) => setLang((l) => lockGroup({ ...l, shape: s, toneBaseline: toneBaselineOf(l) }, "shape"))}
                             />
                           )}
                           {id === "components" && (
-                            <ComponentSection
-                              components={lang.components}
-                              onChange={(c) => setLang((l) => ({ ...l, components: c }))}
-                            />
+                            <ComponentSection components={lang.components} onChange={(c) => setLang((l) => ({ ...l, components: c }))} />
+                          )}
+                          {id === "motion" && (
+                            <MotionSection value={lang.motion} resolved={resolved.motion} onChange={(m) => setLang((l) => ({ ...l, motion: m }))} />
                           )}
                           {id === "theme" && (
                             <ThemeSection
@@ -366,12 +518,12 @@ export default function Page() {
                               onChange={(m) =>
                                 setLang((l) => {
                                   if (m === l.mode) return l;
-                                  const toDark = m === "dark";
                                   return {
                                     ...l,
                                     mode: m,
-                                    colors: invertPalette(l.colors, toDark),
+                                    colors: invertPalette(l.colors, m === "dark"),
                                     presetId: null,
+                                    toneBaseline: toneBaselineOf(l),
                                   };
                                 })
                               }
@@ -381,32 +533,74 @@ export default function Page() {
                       )}
                     </div>
                   ))}
-                </>
+                </div>
+              )}
+
+              {sideTab === "summary" && (
+                <div className="space-y-5 px-3 py-4">
+                  <LanguageSummary lang={lang} />
+                  <section>
+                    <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/65">Contrast checks</h3>
+                    <ContrastList colors={resolved.colors} onAutoFix={autoFix} />
+                  </section>
+                  <section>
+                    <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/65">Snapshots</h3>
+                    <SnapshotsPanel
+                      snapshots={snapshots}
+                      onSave={saveSnapshot}
+                      onLoad={(s) => setLang(s.lang)}
+                      onCompare={(s) => {
+                        setCompare(`snapshot:${s.id}`);
+                        setMobileTab("preview");
+                      }}
+                      onDelete={deleteSnapshot}
+                    />
+                  </section>
+                </div>
               )}
             </div>
           </aside>
 
-          {/* Preview panel */}
-          <main
-            className={cn(
-              "flex flex-1 flex-col overflow-hidden",
-              mobileTab === "controls" ? "hidden md:flex" : "flex"
-            )}
-          >
-            <div className="flex-1 overflow-hidden">
-              <PreviewFrame lang={lang}>
-                <PreviewNav lang={lang} />
-                <PreviewHero lang={lang} />
-                <PreviewCards lang={lang} />
-                <PreviewQuote lang={lang} />
-                <PreviewCta lang={lang} />
-                <PreviewFooter lang={lang} />
-              </PreviewFrame>
+          <main className={cn("flex min-w-0 flex-1 flex-col overflow-hidden", mobileTab === "controls" ? "hidden md:flex" : "flex")}>
+            <PreviewToolbar
+              view={previewView}
+              onView={setPreviewView}
+              viewport={viewport}
+              onViewport={setViewport}
+              compare={compare}
+              onCompare={setCompare}
+              snapshots={snapshots}
+              projectLabel={projectLabel(brief.projectType)}
+            />
+            <div className="min-h-0 flex-1 overflow-hidden">
+              {compareLang ? (
+                <div className="grid h-full grid-cols-2 divide-x divide-white/10">
+                  {[
+                    { l: compareLang, label: compareLabel },
+                    { l: resolved, label: "After: Your vibe" },
+                  ].map(({ l, label }) => (
+                    <div key={label} className="flex min-w-0 flex-col overflow-hidden">
+                      <div className="shrink-0 bg-[#0f0f0f] px-3 py-1.5 text-[11px] font-medium uppercase tracking-wider text-white/70">{label}</div>
+                      <div className="min-h-0 flex-1">
+                        <Viewport lang={l} view={previewView} viewport={viewport} label={label} fitDesktop />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <Viewport lang={resolved} view={previewView} viewport={viewport} label="Your vibe preview" />
+              )}
             </div>
-            <ExportBar lang={lang} onReset={resetToDefault} />
+            <ExportBar lang={lang} resolved={resolved} onReset={() => setLang(DEFAULT_DESIGN)} />
           </main>
         </div>
       </div>
     </>
   );
+}
+
+function pickCore(colors: ResolvedPalette): ColorPalette {
+  const out = {} as ColorPalette;
+  for (const k of CORE_COLOR_KEYS) out[k] = colors[k];
+  return out;
 }

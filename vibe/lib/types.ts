@@ -14,7 +14,12 @@ export type InputStyle = "underline" | "bordered" | "filled";
 export type LinkTreatment = "underline" | "color-only" | "arrow";
 export type HeadingTransform = "none" | "uppercase" | "italic";
 export type ThemeMode = "light" | "dark";
-export type PromptFormat = "markdown" | "system" | "cursorrules";
+export type PromptFormat = "design-md" | "claude-md" | "cursor-mdc" | "starter";
+export type MotionFeel = "snappy" | "editorial" | "playful" | "none";
+/** Token groups the tone sliders can drive. Locked groups ignore tone deltas. */
+export type TokenGroup = "color" | "type" | "shape";
+export type PreviewView = "page" | "specimen";
+export type PreviewViewport = "desktop" | "mobile";
 export type ProjectType = "landing" | "dashboard" | "portfolio" | "tool" | "content" | "commerce";
 export type ToneAxisKey =
   | "energy"
@@ -53,6 +58,19 @@ export interface ColorPalette {
   text: string;
   textMuted: string;
   border: string;
+  /** Text/icon color on primary-filled surfaces. Derived for best contrast when unset. */
+  onPrimary?: string;
+  success?: string;
+  warning?: string;
+  error?: string;
+}
+
+/** Palette with every semantic token resolved. */
+export interface ResolvedPalette extends ColorPalette {
+  onPrimary: string;
+  success: string;
+  warning: string;
+  error: string;
 }
 
 export interface Typography {
@@ -87,6 +105,20 @@ export interface DesignLanguage {
   components: ComponentStyle;
   mode: ThemeMode;
   designBrief?: DesignBrief;
+  /** Motion feel. Derived from tone when unset. */
+  motion?: MotionFeel;
+  /** The tone the stored tokens were authored at. Tone sliders apply deltas from here. */
+  toneBaseline?: ToneProfile;
+  /** Token groups the user edited by hand; tone sliders no longer move them. */
+  toneLocks?: TokenGroup[];
+}
+
+/** The effective design after tone deltas and derived tokens: what the preview and exports render. */
+export interface ResolvedDesign extends DesignLanguage {
+  colors: ResolvedPalette;
+  motion: MotionFeel;
+  /** Continuous spacing multiplier (1 = default density). */
+  spacingScale: number;
 }
 
 export interface ToneProfile {

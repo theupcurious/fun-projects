@@ -27,9 +27,11 @@ export function decodeHashToDesign(hash: string): DesignLanguage | null {
   const encoded = hash.slice(4);
   const decoded = safeDecode(encoded);
   if (!decoded || typeof decoded !== "object") return null;
+  return normalizeDesign(decoded as Partial<DesignLanguage>);
+}
 
-  // Merge deeply so partial/older hashes keep missing nested tokens from defaults.
-  const partial = decoded as Partial<DesignLanguage>;
+/** Merge deeply so partial/older saved designs keep missing nested tokens from defaults. */
+export function normalizeDesign(partial: Partial<DesignLanguage>): DesignLanguage {
   return {
     ...DEFAULT_DESIGN,
     ...partial,

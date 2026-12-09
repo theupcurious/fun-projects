@@ -18,7 +18,7 @@ export function ComponentSection({ components, onChange }: ComponentSectionProps
   return (
     <div className="space-y-4">
       <div>
-        <div className="mb-1.5 text-[10px] uppercase tracking-wider text-white/40">Presets</div>
+        <div className="mb-1.5 text-[11px] uppercase tracking-wider text-white/65">Presets</div>
         <div className="flex gap-1.5">
           {COMPONENT_VARIANTS.map((v) => {
             const active = componentMatch(components, v.values);
@@ -34,8 +34,8 @@ export function ComponentSection({ components, onChange }: ComponentSectionProps
                 )}
               >
                 <span className={cn(
-                  "text-[10px] leading-tight",
-                  active ? "text-white/80" : "text-white/40"
+                  "text-[11px] leading-tight",
+                  active ? "text-white/80" : "text-white/65"
                 )}>
                   {v.name}
                 </span>
@@ -45,7 +45,7 @@ export function ComponentSection({ components, onChange }: ComponentSectionProps
         </div>
       </div>
 
-      <div className="text-[10px] uppercase tracking-wider text-white/40">Customize</div>
+      <div className="text-[11px] uppercase tracking-wider text-white/65">Customize</div>
       <RadioRow<ButtonStyle>
         label="Button style"
         value={components.buttonStyle}

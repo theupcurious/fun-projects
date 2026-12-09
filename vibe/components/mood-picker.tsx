@@ -16,7 +16,7 @@ export function MoodPicker({ selectedId, onSelect }: MoodPickerProps) {
     <div className="space-y-4">
       {groups.map(({ group, label, presets }) => (
         <div key={group}>
-          <div className="mb-2 text-[10px] uppercase tracking-wider text-white/30">
+          <div className="mb-2 text-[11px] uppercase tracking-wider text-white/65">
             {label}
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -64,7 +64,7 @@ export function MoodPicker({ selectedId, onSelect }: MoodPickerProps) {
                       {preset.name}
                     </div>
                     <div
-                      className="mt-0.5 text-[9px] leading-snug opacity-70 line-clamp-1"
+                      className="mt-0.5 text-[11px] leading-snug opacity-70 line-clamp-1"
                       style={{
                         color: colors.text,
                         fontFamily: typography.bodyFont,

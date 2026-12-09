@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { PRESETS } from "@/lib/presets";
 import type { Preset } from "@/lib/presets";
-import type { PresetId } from "@/lib/types";
+import type { PresetId, ResolvedDesign } from "@/lib/types";
+import { bestTextOn } from "@/lib/contrast";
 
 const GALLERY_PRESETS: PresetId[] = ["neon", "editorial", "brutalist", "candy", "luxury", "organic", "cyberpunk", "handcraft", "monochrome"];
 
@@ -12,6 +13,8 @@ interface WelcomeScreenProps {
   onStartGuided: () => void;
   onSkip: () => void;
   onSelectPreset: (id: PresetId) => void;
+  /** Present when there is autosaved work to return to. */
+  resume?: { name: string; lang: ResolvedDesign; onResume: () => void };
 }
 
 function GalleryCard({ preset, delay, onClick }: { preset: Preset; delay: number; onClick: () => void }) {
@@ -66,7 +69,7 @@ function GalleryCard({ preset, delay, onClick }: { preset: Preset; delay: number
         className="mt-4 flex w-full items-center justify-center gap-1.5 py-2 text-center text-[11px] font-semibold"
         style={{
           backgroundColor: isFilled ? colors.primary : "transparent",
-          color: isFilled ? colors.background : colors.primary,
+          color: isFilled ? (colors.onPrimary ?? bestTextOn(colors.primary, [colors.background, colors.text])) : colors.primary,
           border: isFilled ? "none" : `1.5px solid ${colors.primary}`,
           borderRadius: `${shape.borderRadius}px`,
           fontFamily: typography.bodyFont,
@@ -100,7 +103,7 @@ function DefaultPreview() {
           </div>
         ))}
       </div>
-      <div className="mt-4 text-[10px] font-medium uppercase tracking-[0.2em] text-slate-400">
+      <div className="mt-4 text-[11px] font-medium uppercase tracking-[0.2em] text-slate-400">
         AI default
       </div>
     </div>
@@ -112,7 +115,7 @@ function LanguagePreview() {
     <div className="rounded-xl border border-[#c8a96e]/40 bg-[#faf8f5] p-4 text-[#1a1a1a] shadow-2xl shadow-[#c8a96e]/10">
       <div className="mb-4 flex items-center justify-between border-b border-[#d4cfc8] pb-3">
         <div className="font-serif text-xl font-bold">Editorial restraint</div>
-        <div className="border border-[#1a1a1a] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em]">
+        <div className="border border-[#1a1a1a] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em]">
           Prompt
         </div>
       </div>
@@ -132,7 +135,7 @@ function LanguagePreview() {
           </div>
         ))}
       </div>
-      <div className="mt-4 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8a7560]">
+      <div className="mt-4 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8a7560]">
         Your design language
       </div>
     </div>
@@ -156,19 +159,19 @@ function FlowStrip() {
   const steps = [
     ["Answer the brief", "Product type, tone, and what to avoid."],
     ["Preview the language", "See the same system on realistic UI."],
-    ["Copy the prompt", "Paste rules into Cursor, Claude, or ChatGPT."],
+    ["Export the kit", "DESIGN.md, CLAUDE.md, Cursor rules, tokens and a style tile."],
   ];
 
   return (
     <div className="grid w-full max-w-4xl gap-2 border-y border-white/10 py-4 md:grid-cols-3">
       {steps.map(([title, body], index) => (
         <div key={title} className="flex gap-3 px-2 py-2">
-          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/15 text-[10px] text-white/55">
+          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/15 text-[11px] text-white/65">
             {index + 1}
           </div>
           <div>
             <div className="text-sm font-medium text-white/85">{title}</div>
-            <div className="mt-1 text-xs leading-relaxed text-white/40">{body}</div>
+            <div className="mt-1 text-xs leading-relaxed text-white/65">{body}</div>
           </div>
         </div>
       ))}
@@ -176,7 +179,7 @@ function FlowStrip() {
   );
 }
 
-export function WelcomeScreen({ onStartGuided, onSkip, onSelectPreset }: WelcomeScreenProps) {
+export function WelcomeScreen({ onStartGuided, onSkip, onSelectPreset, resume }: WelcomeScreenProps) {
   const presets = GALLERY_PRESETS.map((id) => PRESETS.find((p) => p.id === id)!);
   const [heroVisible, setHeroVisible] = useState(false);
 
@@ -197,15 +200,33 @@ export function WelcomeScreen({ onStartGuided, onSkip, onSelectPreset }: Welcome
           }}
         >
           <div>
-            <p className="mb-4 text-[11px] uppercase tracking-[0.32em] text-white/35">
+            <p className="mb-4 text-[11px] uppercase tracking-[0.32em] text-white/65">
               Upcurious Presents
             </p>
             <h1 className="max-w-2xl text-5xl font-semibold leading-[0.95] tracking-tight text-white md:text-7xl">
               Give your interface a point of view before you build.
             </h1>
-            <p className="mt-6 max-w-xl text-base leading-7 text-white/55 md:text-lg">
+            <p className="mt-6 max-w-xl text-base leading-7 text-white/65 md:text-lg">
               Vibe turns a few product and taste choices into a design-language prompt your coding tools can actually follow.
             </p>
+
+            {resume && (
+              <button
+                onClick={resume.onResume}
+                className="mt-7 flex w-full max-w-xl items-center gap-3 rounded-lg border border-white/15 bg-white/[0.05] px-4 py-3 text-left transition-colors hover:border-white/30 hover:bg-white/[0.08]"
+              >
+                <span className="flex shrink-0 gap-1" aria-hidden>
+                  {[resume.lang.colors.background, resume.lang.colors.primary, resume.lang.colors.accent].map((c, i) => (
+                    <span key={i} className="h-5 w-5 rounded border border-white/20" style={{ background: c }} />
+                  ))}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[11px] uppercase tracking-wider text-white/60">Continue where you left off</span>
+                  <span className="block truncate text-sm font-medium text-white">{resume.name}</span>
+                </span>
+                <ArrowRight className="h-4 w-4 text-white/70" />
+              </button>
+            )}
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <button
@@ -224,14 +245,14 @@ export function WelcomeScreen({ onStartGuided, onSkip, onSelectPreset }: Welcome
               </a>
             </div>
 
-            <div className="mt-8 grid max-w-xl grid-cols-3 gap-3 text-xs text-white/45">
+            <div className="mt-8 grid max-w-xl grid-cols-3 gap-3 text-xs text-white/65">
               <div>
                 <div className="text-lg font-semibold text-white">60 sec</div>
                 <div>from blank taste to direction</div>
               </div>
               <div>
                 <div className="text-lg font-semibold text-white">6</div>
-                <div>project preview types</div>
+                <div>live layout templates</div>
               </div>
               <div>
                 <div className="text-lg font-semibold text-white">1 prompt</div>
@@ -249,7 +270,7 @@ export function WelcomeScreen({ onStartGuided, onSkip, onSelectPreset }: Welcome
           <section id="starting-points" className="w-full pb-12">
             <div className="mb-5 flex flex-col justify-between gap-3 md:flex-row md:items-end">
               <div>
-                <p className="text-[11px] uppercase tracking-[0.28em] text-white/30">
+                <p className="text-[11px] uppercase tracking-[0.28em] text-white/65">
                   Starting points
                 </p>
                 <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white">
@@ -258,7 +279,7 @@ export function WelcomeScreen({ onStartGuided, onSkip, onSelectPreset }: Welcome
               </div>
               <button
                 onClick={onSkip}
-                className="self-start rounded-lg border border-white/10 px-4 py-2 text-xs text-white/45 transition-colors hover:border-white/25 hover:text-white/75 md:self-auto"
+                className="self-start rounded-lg border border-white/10 px-4 py-2 text-xs text-white/65 transition-colors hover:border-white/25 hover:text-white/75 md:self-auto"
               >
                 Start fresh
               </button>
@@ -278,7 +299,7 @@ export function WelcomeScreen({ onStartGuided, onSkip, onSelectPreset }: Welcome
           href="https://theupcurious.com"
           target="_blank"
           rel="noreferrer"
-          className="text-xs tracking-[0.2em] text-white/30 transition-colors hover:text-white/60"
+          className="text-xs tracking-[0.2em] text-white/65 transition-colors hover:text-white/60"
         >
           by Upcurious
         </a>
