@@ -9,25 +9,49 @@ interface PreviewGridProps {
   data: OgResponse;
 }
 
-const PLATFORMS = [
-  { key: "x", label: "X (Twitter)", Card: XCard },
-  { key: "whatsapp", label: "WhatsApp", Card: WhatsAppCard },
-  { key: "slack", label: "Slack", Card: SlackCard },
-] as const;
-
 export function PreviewGrid({ data }: PreviewGridProps) {
-  const imageUrl = data.image?.url ?? data.meta.ogImage ?? data.meta.twitterImage ?? null;
+  const imageUrl =
+    data.image?.url ?? data.meta.ogImage ?? data.meta.twitterImage ?? null;
+
+  const isXLarge =
+    data.meta.twitterCard === "summary_large_image" ||
+    (!data.meta.twitterCard && !!imageUrl);
+
+  const platforms = [
+    {
+      key: "x",
+      label: "X (Twitter)",
+      hint: isXLarge ? "Large card" : "Summary",
+      Card: XCard,
+    },
+    {
+      key: "whatsapp",
+      label: "WhatsApp",
+      hint: "Chat link",
+      Card: WhatsAppCard,
+    },
+    {
+      key: "slack",
+      label: "Slack",
+      hint: "Link unfurl",
+      Card: SlackCard,
+    },
+  ] as const;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-      {PLATFORMS.map(({ key, label, Card }) => (
-        <div key={key} className="flex flex-col gap-2.5">
-          <span className="text-[11px] font-semibold text-zinc-500 tracking-widest uppercase px-1">
-            {label}
-          </span>
-          <div className="rounded-2xl ring-1 ring-white/[0.06] shadow-[0_8px_40px_rgba(0,0,0,0.5)] overflow-hidden">
-            <Card meta={data.meta} imageUrl={imageUrl} />
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+      {platforms.map(({ key, label, hint, Card }) => (
+        <div
+          key={key}
+          className="flex flex-col rounded-xl border border-zinc-200 bg-zinc-50/80 p-3"
+        >
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-600">
+              {label}
+            </span>
+            <span className="text-[11px] text-zinc-400">{hint}</span>
           </div>
+          <Card meta={data.meta} imageUrl={imageUrl} url={data.url} />
         </div>
       ))}
     </div>

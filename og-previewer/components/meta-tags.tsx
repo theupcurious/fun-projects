@@ -49,12 +49,14 @@ function CopyButton({ value }: { value: string }) {
 
   return (
     <button
+      type="button"
       onClick={handleCopy}
-      className="text-zinc-600 hover:text-zinc-300 transition-colors flex-shrink-0"
+      className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 transition-colors flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20"
       title="Copy value"
+      aria-label="Copy tag value"
     >
       {copied ? (
-        <Check className="w-3.5 h-3.5 text-emerald-500" />
+        <Check className="w-3.5 h-3.5 text-emerald-600" />
       ) : (
         <Copy className="w-3.5 h-3.5" />
       )}
@@ -65,16 +67,15 @@ function CopyButton({ value }: { value: string }) {
 export function MetaTags({ meta }: MetaTagsProps) {
   const [open, setOpen] = useState(false);
   const tags = buildTagList(meta);
+  const countLabel = `${tags.length} ${tags.length === 1 ? "tag" : "tags"} found`;
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <div className="rounded-xl border border-zinc-700 bg-zinc-800 overflow-hidden">
-        <CollapsibleTrigger className="w-full flex items-center justify-between px-4 py-3 hover:bg-zinc-700/50 transition-colors">
+      <div className="rounded-xl border border-zinc-200 bg-white overflow-hidden">
+        <CollapsibleTrigger className="w-full flex items-center justify-between px-4 py-3 bg-zinc-50/80 hover:bg-zinc-100/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-900/15">
           <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-zinc-200">Meta Tags</h2>
-            <span className="text-xs text-zinc-400">
-              {tags.length} tag{tags.length !== 1 ? "s" : ""} found
-            </span>
+            <h2 className="text-sm font-semibold text-zinc-900">Meta Tags</h2>
+            <span className="text-xs text-zinc-500">{countLabel}</span>
           </div>
           <ChevronDown
             className={`w-4 h-4 text-zinc-500 transition-transform ${open ? "rotate-180" : ""}`}
@@ -82,21 +83,24 @@ export function MetaTags({ meta }: MetaTagsProps) {
         </CollapsibleTrigger>
 
         <CollapsibleContent>
-          <div className="border-t border-zinc-700 divide-y divide-zinc-700">
+          <div className="border-t border-zinc-200 divide-y divide-zinc-100">
             {tags.length === 0 ? (
-              <p className="px-4 py-3 text-sm text-zinc-500">No meta tags found.</p>
+              <p className="px-4 py-3 text-sm text-zinc-500">
+                No meta tags found.
+              </p>
             ) : (
               tags.map(({ key, value }) => (
-                <div key={key} className="flex items-start gap-3 px-4 py-2 group">
-                  <span className="text-xs font-mono text-indigo-400 flex-shrink-0 w-40 truncate pt-0.5">
+                <div
+                  key={key}
+                  className="flex items-start gap-3 px-4 py-2.5 hover:bg-zinc-50/70 transition-colors"
+                >
+                  <span className="text-xs font-mono text-indigo-700 flex-shrink-0 w-32 sm:w-40 truncate pt-0.5">
                     {key}
                   </span>
-                  <span className="text-xs text-zinc-300 flex-1 break-all leading-relaxed">
+                  <span className="text-xs text-zinc-700 flex-1 break-all leading-relaxed">
                     {value}
                   </span>
-                  <div className="opacity-0 group-hover:opacity-100 transition-opacity mt-0.5">
-                    <CopyButton value={value} />
-                  </div>
+                  <CopyButton value={value} />
                 </div>
               ))
             )}

@@ -15,31 +15,36 @@ const STATUS_CONFIG: Record<
     label: string;
     badgeClass: string;
     rowClass: string;
+    priority: number;
   }
 > = {
-  pass: {
-    icon: <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />,
-    label: "Pass",
-    badgeClass: "border-emerald-800 text-emerald-400 bg-emerald-950/40",
-    rowClass: "",
+  error: {
+    icon: <XCircle className="w-4 h-4 text-red-600 flex-shrink-0" />,
+    label: "Error",
+    badgeClass: "border-red-200 text-red-700 bg-red-50",
+    rowClass: "bg-red-50/50",
+    priority: 0,
   },
   warn: {
-    icon: <AlertTriangle className="w-4 h-4 text-amber-500 flex-shrink-0" />,
+    icon: <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />,
     label: "Warning",
-    badgeClass: "border-amber-800 text-amber-400 bg-amber-950/40",
-    rowClass: "bg-amber-950/10",
-  },
-  error: {
-    icon: <XCircle className="w-4 h-4 text-red-500 flex-shrink-0" />,
-    label: "Error",
-    badgeClass: "border-red-800 text-red-400 bg-red-950/40",
-    rowClass: "bg-red-950/10",
+    badgeClass: "border-amber-200 text-amber-800 bg-amber-50",
+    rowClass: "bg-amber-50/50",
+    priority: 1,
   },
   info: {
-    icon: <Info className="w-4 h-4 text-blue-400 flex-shrink-0" />,
+    icon: <Info className="w-4 h-4 text-sky-600 flex-shrink-0" />,
     label: "Info",
-    badgeClass: "border-blue-800 text-blue-400 bg-blue-950/40",
+    badgeClass: "border-sky-200 text-sky-700 bg-sky-50",
     rowClass: "",
+    priority: 2,
+  },
+  pass: {
+    icon: <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />,
+    label: "Pass",
+    badgeClass: "border-emerald-200 text-emerald-700 bg-emerald-50",
+    rowClass: "",
+    priority: 3,
   },
 };
 
@@ -60,36 +65,41 @@ export function DiagnosticsPanel({ diagnostics }: DiagnosticsProps) {
   const warnings = diagnostics.filter((d) => d.status === "warn");
   const passes = diagnostics.filter((d) => d.status === "pass");
 
+  const sortedDiagnostics = [...diagnostics].sort(
+    (a, b) =>
+      STATUS_CONFIG[a.status].priority - STATUS_CONFIG[b.status].priority
+  );
+
   return (
-    <div className="rounded-xl border border-zinc-700 bg-zinc-800 overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-700">
-        <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold text-zinc-200">Diagnostics</h2>
-          <span className="text-xs text-zinc-400">— heuristics, not authoritative rules</span>
+    <div className="rounded-xl border border-zinc-200 bg-white overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-zinc-50/80 border-b border-zinc-200">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-sm font-semibold text-zinc-900">Diagnostics</h2>
+          <span className="text-xs text-zinc-500">
+            — heuristics, not authoritative rules
+          </span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           {errors.length > 0 && (
-            <span className="text-xs font-medium text-red-400">
+            <span className="text-xs font-medium text-red-600">
               {errors.length} error{errors.length > 1 ? "s" : ""}
             </span>
           )}
           {warnings.length > 0 && (
-            <span className="text-xs font-medium text-amber-400">
+            <span className="text-xs font-medium text-amber-700">
               {warnings.length} warning{warnings.length > 1 ? "s" : ""}
             </span>
           )}
           {errors.length === 0 && warnings.length === 0 && (
-            <span className="text-xs font-medium text-emerald-400">
+            <span className="text-xs font-medium text-emerald-700">
               {passes.length} passed
             </span>
           )}
         </div>
       </div>
 
-      {/* Rows */}
-      <div className="divide-y divide-zinc-700">
-        {diagnostics.map((d) => {
+      <div className="divide-y divide-zinc-100">
+        {sortedDiagnostics.map((d) => {
           const cfg = STATUS_CONFIG[d.status];
           return (
             <div
@@ -99,7 +109,7 @@ export function DiagnosticsPanel({ diagnostics }: DiagnosticsProps) {
               <div className="mt-0.5">{cfg.icon}</div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-medium text-zinc-200">
+                  <span className="text-sm font-medium text-zinc-900">
                     {RULE_LABELS[d.rule] ?? d.rule}
                   </span>
                   <Badge
@@ -110,7 +120,7 @@ export function DiagnosticsPanel({ diagnostics }: DiagnosticsProps) {
                   </Badge>
                 </div>
                 {d.message && (
-                  <p className="text-xs text-zinc-400 mt-0.5 leading-snug">
+                  <p className="text-xs text-zinc-600 mt-0.5 leading-snug">
                     {d.message}
                   </p>
                 )}

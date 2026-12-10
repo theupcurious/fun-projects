@@ -50,7 +50,7 @@ export default function RootLayout({
       lang="en"
       className={`${plusJakarta.variable} ${dmSans.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-[var(--font-body)]">
+      <body className="min-h-full flex flex-col bg-[#101216] text-zinc-100 font-[var(--font-body)]">
         {children}
       </body>
     </html>
