@@ -110,6 +110,14 @@ export default function PlayPage() {
   const [runHighBaseline, setRunHighBaseline] = useState(0);
   const [shareUrl, setShareUrl] = useState('https://gradientmind.github.io/gradient');
   const [gridBounds, setGridBounds] = useState({ width: 0, height: 0 });
+  // The round is random, so the server-rendered one never matches the client's.
+  // Generate the first real round after mount and render no tiles until then.
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    dispatch({ type: 'restart' });
+    setReady(true);
+  }, []);
 
   const timeoutRef = useRef<number | null>(null);
   const gridFrameRef = useRef<HTMLDivElement | null>(null);
@@ -195,7 +203,7 @@ export default function PlayPage() {
       correctIndex: state.round.oddIndex,
       wrongIndex: index,
       tone: 'error',
-      message: 'Wrong pick. The highlighted tile was the correct one.'
+      message: 'Wrong — the odd tile is highlighted'
     });
     timeoutRef.current = window.setTimeout(() => {
       dispatch({ type: 'wrong' });
@@ -221,11 +229,11 @@ export default function PlayPage() {
     <main
       className="relative h-dvh overflow-hidden px-3 py-3 sm:px-6 sm:py-4"
       style={{
-        backgroundColor: state.round.background,
+        backgroundColor: ready ? state.round.background : 'hsl(var(--surface))',
         transition: 'background-color 450ms ease'
       }}
     >
-      <GradientBg hue={state.round.hue} />
+      <GradientBg hue={ready ? state.round.hue : undefined} />
 
       <div className="relative z-10 mx-auto flex h-full w-full max-w-5xl flex-col gap-2 sm:gap-3">
         <div className="flex items-center justify-between">
@@ -240,11 +248,13 @@ export default function PlayPage() {
 
         <ScoreBar score={state.score} level={state.level} lives={state.lives} maxLives={MAX_LIVES} />
 
+        {/* Fixed-height slot so feedback pills never push or shrink the grid. */}
+        <div className="relative h-7 shrink-0">
         <AnimatePresence>
           {feedback.tone === 'error' && feedback.message ? (
             <motion.p
               key={feedback.message}
-              className="self-center rounded-full border border-red-300/50 bg-red-500/20 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-red-100"
+              className="absolute inset-x-0 top-0 mx-auto w-fit max-w-full truncate rounded-full border border-red-300/50 bg-red-500/20 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-red-100"
               initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
@@ -253,10 +263,10 @@ export default function PlayPage() {
               {feedback.message}
             </motion.p>
           ) : null}
-          {state.streak >= 3 ? (
+          {state.streak >= 3 && feedback.tone !== 'error' ? (
             <motion.p
               key={state.streak}
-              className="self-center rounded-full border border-emerald-300/40 bg-emerald-400/15 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-100"
+              className="absolute inset-x-0 top-0 mx-auto w-fit max-w-full truncate rounded-full border border-emerald-300/40 bg-emerald-400/15 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-100"
               initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
@@ -266,9 +276,11 @@ export default function PlayPage() {
             </motion.p>
           ) : null}
         </AnimatePresence>
+        </div>
 
         <section className="flex min-h-0 flex-1 rounded-3xl border border-white/20 bg-black/[0.18] p-2 shadow-2xl backdrop-blur-md sm:p-3">
           <div ref={gridFrameRef} className="flex min-h-0 w-full flex-1 items-center justify-center">
+            {ready ? (
             <GameGrid
               size={state.round.size}
               colors={state.round.colors}
@@ -280,6 +292,7 @@ export default function PlayPage() {
               availableWidth={gridBounds.width}
               availableHeight={gridBounds.height}
             />
+            ) : null}
           </div>
         </section>
 

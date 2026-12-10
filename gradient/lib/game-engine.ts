@@ -34,7 +34,8 @@ export const createRound = (level: number): GeneratedGrid => {
 export const calculateScore = (level: number, timeMs: number, streak: number): number => {
   const basePoint = 10;
   const timeMultiplier = timeMs <= 1000 ? 1.5 : timeMs <= 2000 ? 1.2 : 1;
-  const streakBonus = Math.max(streak, 0) * 5;
+  // +5 per 3 consecutive hits, capped at +15 so long streaks don't inflate scores without bound.
+  const streakBonus = Math.min(Math.floor(Math.max(streak, 0) / 3), 3) * 5;
 
   const levelFactor = Math.min(1.4, 1 + level * 0.01);
   return Math.max(10, Math.round(basePoint * timeMultiplier * levelFactor + streakBonus));
