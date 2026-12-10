@@ -4,30 +4,74 @@
     {
       "name": "orbit-garden",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "cwd": "orbit-garden",
       "port": 5173
     },
     {
       "name": "excel-spike-univer",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "cwd": "excel/spike-univer",
       "port": 5180
     },
     {
       "name": "excel-mvp",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "cwd": "excel/mvp",
       "port": 5190
     },
     {
+      "name": "modern-chess",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "/Users/james/Projects/Coding/Modern-chess",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5200",
+        "--strictPort"
+      ],
+      "port": 5200
+    },
+    {
       "name": "excel-mvp-preview",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "preview"],
+      "runtimeArgs": [
+        "run",
+        "preview"
+      ],
       "cwd": "excel/mvp",
       "port": 5191
+    },
+    {
+      "name": "gradient",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "5210"],
+      "cwd": "gradient",
+      "port": 5210
+    },
+    {
+      "name": "vibe",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "cwd": "vibe",
+      "port": 3000
     }
   ]
 }
