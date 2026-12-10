@@ -438,8 +438,9 @@ export function WelcomeScreen({ onStartGuided, onSkip, onSelectPreset, resume }:
       </header>
 
       {/* Title page */}
-      <section className="mx-auto grid w-full max-w-[1320px] gap-10 px-5 pb-16 pt-12 md:grid-cols-12 md:px-10 md:pb-24 md:pt-20">
-        <div className="md:col-span-11">
+      <section className="mx-auto grid w-full max-w-[1320px] gap-10 px-5 pb-16 pt-12 md:px-10 md:pb-24 md:pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)_auto] lg:gap-x-10 lg:gap-y-14">
+        {/* The headline spans the full width; the brief sits in its empty right margin on lg+. */}
+        <div className="lg:col-span-full lg:row-start-1">
           <h1 className="text-[clamp(3.4rem,10.5vw,9.5rem)] leading-[0.86] tracking-[-0.02em]" style={{ fontFamily: SERIF }}>
             <span className="vibe-rise block" style={rise(0)}>
               Every app
@@ -458,20 +459,20 @@ export function WelcomeScreen({ onStartGuided, onSkip, onSelectPreset, resume }:
 
         <p
           aria-hidden
-          className="hidden self-start text-[11px] md:col-span-1 md:block md:justify-self-end"
+          className="hidden self-start justify-self-end text-[11px] lg:block lg:col-start-3 lg:row-start-1"
           style={{ fontFamily: MONO, color: MUTED, writingMode: "vertical-rl" }}
         >
           {`Vol. 1 — ${PRESETS.length} directions, light & dark`}
         </p>
 
-        <div className="vibe-rise md:col-span-5 md:col-start-1" style={rise(360)}>
+        <div className="vibe-rise max-w-[600px] lg:col-start-1 lg:row-start-2" style={rise(360)}>
           <p className="text-lg leading-relaxed md:text-xl" style={{ color: INK }}>
             Coding agents reach for the same font, the same indigo, the same rounded card. Vibe writes down the taste you want instead, as a design
             language your tools can actually follow.
           </p>
         </div>
 
-        <div className="vibe-rise flex flex-col gap-6 md:col-span-6 md:col-start-7" style={rise(460)}>
+        <div className="vibe-rise relative flex flex-col gap-6 md:max-w-[520px] lg:col-start-2 lg:row-start-1 lg:max-w-none lg:self-end lg:pb-2" style={rise(460)}>
           <button
             onClick={onStartGuided}
             className="group flex items-end justify-between gap-4 border-b-2 pb-3 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#16130f]"
@@ -496,31 +497,32 @@ export function WelcomeScreen({ onStartGuided, onSkip, onSelectPreset, resume }:
             </button>
           </div>
 
-          {resume && (
-            <button
-              onClick={resume.onResume}
-              className="flex items-center gap-4 border border-dashed px-4 py-3 text-left transition-colors hover:bg-[#e8e1d4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16130f]"
-              style={{ borderColor: "rgba(22,19,15,.45)" }}
-            >
-              <span className="flex shrink-0" aria-hidden>
-                {[resume.lang.colors.background, resume.lang.colors.primary, resume.lang.colors.accent].map((c, i) => (
-                  <span key={i} className="-ml-1.5 h-6 w-6 rounded-full border first:ml-0" style={{ background: c, borderColor: "rgba(22,19,15,.35)" }} />
-                ))}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[11px]" style={{ fontFamily: MONO, color: MUTED }}>
-                  On your desk
-                </span>
-                <span className="block truncate text-xl leading-tight" style={{ fontFamily: SERIF }}>
-                  {resume.name}
-                </span>
-              </span>
-              <span className="shrink-0 text-[12px]" style={{ fontFamily: MONO }}>
-                Pick up →
-              </span>
-            </button>
-          )}
         </div>
+
+        {resume && (
+          <button
+            onClick={resume.onResume}
+            className="vibe-rise flex items-center gap-4 self-start border md:max-w-[520px] lg:col-start-2 lg:row-start-2 lg:max-w-none border-dashed px-4 py-3 text-left transition-colors hover:bg-[#e8e1d4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16130f]"
+            style={{ ...rise(520), borderColor: "rgba(22,19,15,.45)" }}
+          >
+            <span className="flex shrink-0" aria-hidden>
+              {[resume.lang.colors.background, resume.lang.colors.primary, resume.lang.colors.accent].map((c, i) => (
+                <span key={i} className="-ml-1.5 h-6 w-6 rounded-full border first:ml-0" style={{ background: c, borderColor: "rgba(22,19,15,.35)" }} />
+              ))}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[11px]" style={{ fontFamily: MONO, color: MUTED }}>
+                On your desk
+              </span>
+              <span className="block truncate text-xl leading-tight" style={{ fontFamily: SERIF }}>
+                {resume.name}
+              </span>
+            </span>
+            <span className="shrink-0 text-[12px]" style={{ fontFamily: MONO }}>
+              Pick up →
+            </span>
+          </button>
+        )}
       </section>
 
       <ProofSheet onCustomize={onSelectPreset} />
