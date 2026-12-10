@@ -64,7 +64,7 @@ export function SnapshotsPanel({ snapshots, onSave, onLoad, onCompare, onDelete 
               <button
                 onClick={() => onDelete(s)}
                 aria-label={`Delete snapshot ${s.name}`}
-                className="rounded px-1.5 py-0.5 text-[11px] text-white/60 hover:bg-white/10 hover:text-red-300"
+                className="rounded px-1.5 py-0.5 text-[11px] text-white/60 hover:bg-white/10 hover:text-red-700"
               >
                 ✕
               </button>

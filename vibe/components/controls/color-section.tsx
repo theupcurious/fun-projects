@@ -112,7 +112,7 @@ function ColorSwatch({
           <div
             ref={pickerRef}
             style={{ position: "fixed", top: coords.top, left: coords.left, zIndex: 9999 }}
-            className="rounded-lg border border-white/10 bg-[#1a1a1a] p-3 shadow-xl"
+            className="rounded-lg border border-white/10 bg-[#faf7f1] p-3 shadow-xl"
           >
             <HexColorPicker color={value} onChange={onChange} />
             <div className="mt-2 flex items-center gap-1.5">

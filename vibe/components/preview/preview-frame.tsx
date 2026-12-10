@@ -91,7 +91,7 @@ export function PreviewFrame({ lang, children, scroll = true, className, label }
         lineHeight: 1.5,
         containerType: "inline-size",
       }}
-      className={`relative w-full ${scroll ? "h-full overflow-y-auto" : ""} ${className ?? ""}`}
+      className={`chrome-literal relative w-full ${scroll ? "h-full overflow-y-auto" : ""} ${className ?? ""}`}
     >
       <style>{`
   [data-vibe-preview] *, [data-vibe-preview] *::before, [data-vibe-preview] *::after { box-sizing: border-box; }

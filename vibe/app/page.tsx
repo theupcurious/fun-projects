@@ -115,7 +115,7 @@ function Viewport({
   if (viewport === "mobile") {
     return (
       <div className="flex h-full justify-center overflow-hidden">
-        <div className="h-full w-[390px] max-w-full overflow-hidden rounded-[28px] border-[6px] border-[#2a2a2a] shadow-[0_20px_50px_rgba(0,0,0,0.55)]">
+        <div className="h-full w-[390px] max-w-full overflow-hidden rounded-[28px] border-[6px] border-[#2a2a2a] shadow-[0_20px_50px_rgba(22,19,15,0.3)]">
           <PreviewFrame lang={lang} label={label}>
             <PreviewTemplate lang={lang} view={view} />
           </PreviewFrame>
@@ -130,15 +130,16 @@ function Viewport({
   );
   // Padding lives outside PreviewFrame/FitWidth: both measure their own box.
   return (
-    <div className="h-full overflow-hidden rounded-lg shadow-[0_0_0_1px_rgba(255,255,255,0.1),0_18px_48px_rgba(0,0,0,0.5)]">
+    <div className="h-full overflow-hidden rounded-lg shadow-[0_0_0_1px_rgba(22,19,15,0.14),0_18px_48px_rgba(22,19,15,0.18)]">
       {fitDesktop ? <FitWidth minWidth={1100}>{frame}</FitWidth> : frame}
     </div>
   );
 }
 
 const STAGE_STYLE: React.CSSProperties = {
-  backgroundColor: "#171717",
-  backgroundImage: "radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px)",
+  // A darker sheet of the same paper with a dot grid, like a cutting mat.
+  backgroundColor: "#e4ddcf",
+  backgroundImage: "radial-gradient(rgba(22,19,15,0.14) 1px, transparent 1px)",
   backgroundSize: "18px 18px",
 };
 
@@ -324,11 +325,11 @@ export default function Page() {
   const driven = toneDrivenGroups(lang);
   const presetName = lang.presetId ? getPreset(lang.presetId)?.name : null;
 
-  if (!hydrated) return <div className="h-screen bg-[#0d0d0d]" />;
+  if (!hydrated) return <div className="h-screen bg-[#f1ece2]" />;
 
   if (view === "welcome") {
     return (
-      <div className="h-screen bg-[#0d0d0d]">
+      <div className="chrome-paper h-screen">
         <WelcomeScreen
           onStartGuided={() => setView("guided")}
           onSkip={goEditor}
@@ -344,7 +345,7 @@ export default function Page() {
 
   if (view === "guided") {
     return (
-      <div className="h-screen bg-[#0d0d0d]">
+      <div className="chrome-paper h-screen">
         <GuidedFlow
           onComplete={(design) => {
             setLang((l) => ({ ...design, brandName: l.brandName }));
@@ -361,13 +362,13 @@ export default function Page() {
     <>
       <FontLoader fonts={activeFonts} />
 
-      <div className="flex h-screen flex-col bg-[#0d0d0d] text-white">
-        <header className="flex items-center justify-between gap-3 border-b border-white/[0.07] bg-[#0b0b0b] px-4 py-2.5">
+      <div className="chrome-paper flex h-screen flex-col">
+        <header className="flex items-center justify-between gap-3 border-b border-white/[0.07] bg-[#f1ece2] px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-3">
             <button
               onClick={goWelcome}
               title="Back to start (your work is saved)"
-              className="rounded px-1 text-sm font-semibold tracking-tight text-white transition-opacity hover:opacity-75"
+              className="rounded px-1 font-[family-name:var(--font-landing-serif)] text-[22px] italic leading-none text-white transition-opacity hover:opacity-75"
             >
               Vibe
             </button>
@@ -416,7 +417,7 @@ export default function Page() {
               aria-live="polite"
               className={cn(
                 "rounded-md border px-2.5 py-1 text-xs transition-colors",
-                savedFlash ? "border-emerald-400/50 text-emerald-300" : "border-white/15 text-white/75 hover:border-white/30 hover:text-white"
+                savedFlash ? "border-emerald-700/50 text-emerald-800" : "border-white/15 text-white/75 hover:border-white/30 hover:text-white"
               )}
             >
               {savedFlash ? "Saved ✓" : "Save snapshot"}
@@ -443,7 +444,7 @@ export default function Page() {
         <div className="flex flex-1 overflow-hidden">
           <aside
             className={cn(
-              "flex flex-col overflow-hidden border-r border-white/[0.07] bg-[#111111]",
+              "flex flex-col overflow-hidden border-r border-white/[0.12] bg-[#ebe5d9]",
               "w-full md:w-80 lg:w-[340px]",
               mobileTab === "preview" ? "hidden md:flex" : "flex"
             )}

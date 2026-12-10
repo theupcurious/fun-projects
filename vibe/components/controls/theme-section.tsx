@@ -27,7 +27,7 @@ export function ThemeSection({ mode, onChange }: ThemeSectionProps) {
             <span
               className={cn(
                 "h-3.5 w-3.5 rounded-full border",
-                m === "light" ? "border-neutral-300 bg-white" : "border-white/20 bg-neutral-800"
+                m === "light" ? "chrome-literal border-neutral-300 bg-white" : "border-neutral-600 bg-neutral-800"
               )}
             />
             <span className="capitalize">{m}</span>

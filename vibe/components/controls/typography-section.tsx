@@ -87,7 +87,7 @@ function FontPicker({
       </button>
 
       {open && (
-        <div className="absolute left-0 right-0 z-50 mt-1 overflow-hidden rounded-lg border border-white/10 bg-[#1a1a1a] shadow-xl">
+        <div className="absolute left-0 right-0 z-50 mt-1 overflow-hidden rounded-lg border border-white/10 bg-[#faf7f1] shadow-xl">
           <div className="border-b border-white/10 p-2">
             <input
               autoFocus

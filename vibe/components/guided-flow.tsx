@@ -21,7 +21,7 @@ const STEP_TITLES = ["Project", "Feel", "Guardrails", "Directions"];
 
 /** Small drawn vignettes so people choose by eye, not vocabulary. */
 function Vignette({ axis, side }: { axis: ToneAxisKey; side: "low" | "high" }) {
-  const box = "relative h-24 w-full overflow-hidden rounded-md";
+  const box = "chrome-literal relative h-24 w-full overflow-hidden rounded-md";
   if (axis === "energy") {
     return side === "low" ? (
       <div className={box} style={{ background: "#f3f1ec" }}>
@@ -164,7 +164,7 @@ export function GuidedFlow({ onComplete, onBack }: GuidedFlowProps) {
   const primaryBtn = "rounded-md bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-white/90";
 
   return (
-    <div className="flex h-full flex-col bg-[#0d0d0d]">
+    <div className="flex h-full flex-col">
       {step === 4 && <FontLoader fonts={fonts} />}
       <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
         <button onClick={goBack} className="rounded-md px-2 py-1 text-xs text-white/75 transition-colors hover:bg-white/5 hover:text-white">
@@ -184,7 +184,7 @@ export function GuidedFlow({ onComplete, onBack }: GuidedFlowProps) {
       <div className="flex flex-1 justify-center overflow-y-auto px-5 py-8">
         {step === 1 && (
           <div className="w-full max-w-2xl">
-            <h2 className="mb-2 text-lg font-semibold text-white">What are you building?</h2>
+            <h2 className="mb-2 font-[family-name:var(--font-landing-serif)] text-3xl leading-tight text-white">What are you building?</h2>
             <p className="mb-7 text-sm text-white/65">Your directions will be previewed as this kind of product.</p>
             <div className="grid gap-3 sm:grid-cols-2">
               {PROJECT_TYPES.map((project) => (
@@ -210,7 +210,7 @@ export function GuidedFlow({ onComplete, onBack }: GuidedFlowProps) {
 
         {step === 2 && (
           <div className="w-full max-w-2xl">
-            <h2 className="mb-2 text-lg font-semibold text-white">This or that?</h2>
+            <h2 className="mb-2 font-[family-name:var(--font-landing-serif)] text-3xl leading-tight text-white">This or that?</h2>
             <p className="mb-7 text-sm text-white/65">Go with your gut. Skip any you don&apos;t care about.</p>
             <div className="space-y-6">
               {TONE_AXES.map((axis) => {
@@ -266,7 +266,7 @@ export function GuidedFlow({ onComplete, onBack }: GuidedFlowProps) {
 
         {step === 3 && (
           <div className="w-full max-w-xl">
-            <h2 className="mb-2 text-lg font-semibold text-white">What should the AI avoid?</h2>
+            <h2 className="mb-2 font-[family-name:var(--font-landing-serif)] text-3xl leading-tight text-white">What should the AI avoid?</h2>
             <p className="mb-5 text-sm text-white/65">Strong negative constraints keep coding agents off their defaults. Directions that break these rank lower.</p>
             <div className="mb-7 flex flex-wrap gap-2">
               {AVOIDANCE_OPTIONS.map((option) => {
@@ -334,7 +334,7 @@ export function GuidedFlow({ onComplete, onBack }: GuidedFlowProps) {
           <div className="w-full max-w-6xl">
             <div className="mb-6 flex flex-col justify-between gap-3 md:flex-row md:items-end">
               <div>
-                <h2 className="mb-2 text-lg font-semibold text-white">Your top 3 directions</h2>
+                <h2 className="mb-2 font-[family-name:var(--font-landing-serif)] text-3xl leading-tight text-white">Your top 3 directions</h2>
                 <p className="text-sm text-white/65">
                   Ranked against your answers and already tuned to your feel. Pick by eye; everything stays editable.
                 </p>

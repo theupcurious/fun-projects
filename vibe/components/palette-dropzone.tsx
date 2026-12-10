@@ -70,7 +70,7 @@ export function PaletteDropzone({ mode, onExtract, compact = false }: PaletteDro
           e.target.value = "";
         }}
       />
-      {state.kind === "error" && <p className="mt-1.5 text-[11px] text-amber-300">{state.message}</p>}
+      {state.kind === "error" && <p className="mt-1.5 text-[11px] text-amber-800">{state.message}</p>}
     </div>
   );
 }

@@ -44,7 +44,7 @@ export function LanguageSummary({ lang }: { lang: DesignLanguage }) {
             {avoidances.map((avoidance) => (
               <span
                 key={avoidance}
-                className="rounded border border-white/10 bg-black/20 px-1.5 py-0.5 text-[11px] text-white/65"
+                className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[11px] text-white/65"
               >
                 {avoidance}
               </span>

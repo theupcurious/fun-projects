@@ -184,7 +184,7 @@ export function BriefSection({ brief, onChange, locks = [], onUnlock, baseline, 
                         }
                         className={cn(
                           "rounded px-1 py-px font-mono text-[11px] leading-none",
-                          locked ? "bg-white/[0.06] text-white/60 line-through" : "bg-amber-300/15 text-amber-200"
+                          locked ? "bg-white/[0.06] text-white/60 line-through" : "bg-amber-500/15 text-amber-900"
                         )}
                       >
                         {delta > 0 ? "+" : "−"}

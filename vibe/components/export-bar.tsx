@@ -142,9 +142,9 @@ export function ExportBar({ lang, resolved, onReset }: ExportBarProps) {
   const activeFile = tab === "prompt" ? formatMeta.file : activeTab.file;
 
   return (
-    <div className="flex flex-col border-t border-white/[0.07] bg-[#0e0e0e]">
+    <div className="flex flex-col border-t border-white/[0.12] bg-[#ebe5d9]">
       {open && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-[#111111] sm:relative sm:inset-auto sm:z-auto sm:border-b sm:border-white/10">
+        <div className="fixed inset-0 z-50 flex flex-col bg-[#f6f2ea] sm:relative sm:inset-auto sm:z-auto sm:border-b sm:border-white/10">
           <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-white/10 px-3 py-2">
             {CODE_TABS.map((t) => (
               <button
@@ -231,7 +231,7 @@ export function ExportBar({ lang, resolved, onReset }: ExportBarProps) {
 
         <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1.5 lg:flex-nowrap">
           {status.kind !== "idle" && (
-            <span role="status" className={cn("truncate text-xs", status.kind === "ok" ? "text-emerald-400" : "text-red-400")}>
+            <span role="status" className={cn("truncate text-xs", status.kind === "ok" ? "text-emerald-800" : "text-red-700")}>
               {status.message}
             </span>
           )}

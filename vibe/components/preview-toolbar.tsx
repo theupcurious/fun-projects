@@ -134,7 +134,7 @@ function CompareControl({ compare, onCompare, snapshots }: Pick<PreviewToolbarPr
 
 export function PreviewToolbar({ view, onView, viewport, onViewport, compare, onCompare, snapshots, projectLabel, mode, onMode }: PreviewToolbarProps) {
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.07] bg-[#0e0e0e] px-3 py-2">
+    <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.12] bg-[#ebe5d9] px-3 py-2">
       <Segmented
         label="Preview content"
         value={view}

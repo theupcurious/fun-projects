@@ -17,10 +17,10 @@ export function ContrastList({ colors, onAutoFix }: { colors: ResolvedPalette; o
               Aa
             </span>
             <span className="flex-1 text-white/80">{c.label}</span>
-            <span className={cn("font-mono text-[11px]", c.pass ? "text-emerald-400" : "text-amber-300")}>
+            <span className={cn("font-mono text-[11px]", c.pass ? "text-emerald-800" : "text-amber-800")}>
               {c.ratio.toFixed(2)}:1
             </span>
-            <span className={cn("w-9 text-right text-[11px] font-semibold", c.pass ? "text-emerald-400" : "text-amber-300")}>
+            <span className={cn("w-9 text-right text-[11px] font-semibold", c.pass ? "text-emerald-800" : "text-amber-800")}>
               {c.pass ? "Pass" : `<${c.min}`}
             </span>
           </li>
@@ -77,8 +77,8 @@ export function ContrastBadge({ colors, onAutoFix }: { colors: ResolvedPalette; 
         className={cn(
           "flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
           failing
-            ? "border-amber-400/40 bg-amber-400/10 text-amber-300 hover:bg-amber-400/15"
-            : "border-emerald-400/30 bg-emerald-400/10 text-emerald-300 hover:bg-emerald-400/15"
+            ? "border-amber-400/40 bg-amber-400/10 text-amber-800 hover:bg-amber-400/15"
+            : "border-emerald-400/30 bg-emerald-400/10 text-emerald-800 hover:bg-emerald-400/15"
         )}
       >
         <span aria-hidden>{failing ? "▲" : "✓"}</span>
