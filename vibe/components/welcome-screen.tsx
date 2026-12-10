@@ -115,17 +115,19 @@ function VoiceWord() {
     };
   }, [index]);
 
+  // Always its own line, so a wide face can never push it onto a different
+  // row. line-height 0 keeps the word out of the line-box maths: the baseline
+  // comes from the headline's own strut, so faces with different ascenders
+  // don't bob up and down.
   return (
-    <span className="relative inline-block whitespace-nowrap align-baseline" style={{ height: "0.9em" }}>
-      <span style={{ ...headingFace(lang), color: VERMILION, fontSize: "0.92em", lineHeight: 0.9 }}>voice.</span>
-      <span
-        className="absolute left-0 top-full mt-3 whitespace-nowrap text-[11px] tracking-normal md:text-xs"
-        style={{ fontFamily: MONO, color: MUTED, fontStyle: "normal" }}
-        aria-live="off"
-      >
+    <>
+      <span className="block whitespace-nowrap" style={{ height: "0.86em" }}>
+        <span style={{ ...headingFace(lang), color: VERMILION, fontSize: "0.92em", lineHeight: 0 }}>voice.</span>
+      </span>
+      <span className="mt-5 block whitespace-nowrap text-[11px] tracking-normal md:text-xs" style={{ fontFamily: MONO, color: MUTED, fontStyle: "normal", lineHeight: 1.4 }}>
         ↳ set in {lang.typography.headingFont}, as in “{presetById(VOICE_PRESETS[index]).name}”
       </span>
-    </span>
+    </>
   );
 }
 
@@ -445,8 +447,11 @@ export function WelcomeScreen({ onStartGuided, onSkip, onSelectPreset, resume }:
             <span className="vibe-rise block" style={rise(110)}>
               looks <em>the same.</em>
             </span>
-            <span className="vibe-rise block pb-10" style={rise(220)}>
-              Give yours a <VoiceWord />
+            <span className="vibe-rise block" style={rise(220)}>
+              Give yours a
+            </span>
+            <span className="vibe-rise block" style={rise(300)}>
+              <VoiceWord />
             </span>
           </h1>
         </div>
