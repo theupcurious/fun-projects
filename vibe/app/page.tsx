@@ -9,6 +9,7 @@ import type {
   PreviewViewport,
   ResolvedDesign,
   ResolvedPalette,
+  ThemeMode,
   TokenGroup,
 } from "@/lib/types";
 import { DEFAULT_DESIGN, getPreset, getRandomDesign } from "@/lib/presets";
@@ -113,8 +114,8 @@ function Viewport({
 }) {
   if (viewport === "mobile") {
     return (
-      <div className="flex h-full justify-center overflow-hidden bg-[#161616] py-4">
-        <div className="h-full w-[390px] max-w-full overflow-hidden rounded-[28px] border-[6px] border-[#2a2a2a] shadow-2xl">
+      <div className="flex h-full justify-center overflow-hidden">
+        <div className="h-full w-[390px] max-w-full overflow-hidden rounded-[28px] border-[6px] border-[#2a2a2a] shadow-[0_20px_50px_rgba(0,0,0,0.55)]">
           <PreviewFrame lang={lang} label={label}>
             <PreviewTemplate lang={lang} view={view} />
           </PreviewFrame>
@@ -122,21 +123,24 @@ function Viewport({
       </div>
     );
   }
-  if (fitDesktop) {
-    return (
-      <FitWidth minWidth={1100}>
-        <PreviewFrame lang={lang} label={label}>
-          <PreviewTemplate lang={lang} view={view} />
-        </PreviewFrame>
-      </FitWidth>
-    );
-  }
-  return (
+  const frame = (
     <PreviewFrame lang={lang} label={label}>
       <PreviewTemplate lang={lang} view={view} />
     </PreviewFrame>
   );
+  // Padding lives outside PreviewFrame/FitWidth: both measure their own box.
+  return (
+    <div className="h-full overflow-hidden rounded-lg shadow-[0_0_0_1px_rgba(255,255,255,0.1),0_18px_48px_rgba(0,0,0,0.5)]">
+      {fitDesktop ? <FitWidth minWidth={1100}>{frame}</FitWidth> : frame}
+    </div>
+  );
 }
+
+const STAGE_STYLE: React.CSSProperties = {
+  backgroundColor: "#171717",
+  backgroundImage: "radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px)",
+  backgroundSize: "18px 18px",
+};
 
 /**
  * Lays children out at `minWidth` and scales them down to fit, so a half-width
@@ -176,6 +180,7 @@ export default function Page() {
   const [viewport, setViewport] = useState<PreviewViewport>("desktop");
   const [compare, setCompare] = useState<CompareTarget>("off");
   const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
+  const [savedFlash, setSavedFlash] = useState(false);
 
   const resolved = useMemo(() => resolveDesign(lang), [lang]);
   const brief = getBrief(lang);
@@ -278,6 +283,15 @@ export default function Page() {
     const list = [snap, ...snapshots];
     setSnapshots(list);
     saveSnapshots(list);
+    setSavedFlash(true);
+    window.setTimeout(() => setSavedFlash(false), 1600);
+  }
+
+  function setMode(m: ThemeMode) {
+    setLang((l) => {
+      if (m === l.mode) return l;
+      return { ...l, mode: m, colors: invertPalette(l.colors, m === "dark"), presetId: null, toneBaseline: toneBaselineOf(l) };
+    });
   }
 
   function deleteSnapshot(s: Snapshot) {
@@ -347,7 +361,7 @@ export default function Page() {
       <FontLoader fonts={activeFonts} />
 
       <div className="flex h-screen flex-col bg-[#0d0d0d] text-white">
-        <header className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5">
+        <header className="flex items-center justify-between gap-3 border-b border-white/[0.07] bg-[#0b0b0b] px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-3">
             <button
               onClick={goWelcome}
@@ -356,7 +370,10 @@ export default function Page() {
             >
               Vibe
             </button>
-            <span className="hidden text-xs text-white/65 md:inline">Design Language Generator</span>
+            <span className="hidden min-w-0 truncate text-xs text-white/70 md:inline" title="Current direction · project type">
+              <span className="font-medium text-white">{presetName ?? "Custom"}</span>
+              <span className="text-white/60"> · {projectLabel(brief.projectType)}</span>
+            </span>
             <div className="ml-1 flex items-center gap-0.5 border-l border-white/10 pl-3">
               <button
                 onClick={undo}
@@ -391,9 +408,19 @@ export default function Page() {
               Surprise
             </button>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => saveSnapshot("")}
+              title="Save a snapshot of this version (find them under Summary & checks)"
+              aria-live="polite"
+              className={cn(
+                "rounded-md border px-2.5 py-1 text-xs transition-colors",
+                savedFlash ? "border-emerald-400/50 text-emerald-300" : "border-white/15 text-white/75 hover:border-white/30 hover:text-white"
+              )}
+            >
+              {savedFlash ? "Saved ✓" : "Save snapshot"}
+            </button>
             <ContrastBadge colors={resolved.colors} onAutoFix={autoFix} />
-            <span className="hidden text-xs text-white/60 lg:inline">by Upcurious</span>
           </div>
         </header>
 
@@ -415,7 +442,7 @@ export default function Page() {
         <div className="flex flex-1 overflow-hidden">
           <aside
             className={cn(
-              "flex flex-col overflow-hidden border-r border-white/10 bg-[#111111]",
+              "flex flex-col overflow-hidden border-r border-white/[0.07] bg-[#111111]",
               "w-full md:w-80 lg:w-[340px]",
               mobileTab === "preview" ? "hidden md:flex" : "flex"
             )}
@@ -461,6 +488,7 @@ export default function Page() {
                   <div className="px-3 py-4">
                     <BriefSection
                       brief={brief}
+                      baseline={toneBaselineOf(lang)}
                       onChange={(designBrief) => setLang((l) => ({ ...l, designBrief, toneBaseline: toneBaselineOf(l) }))}
                       locks={locks}
                       onUnlock={(g) => setLang((l) => unlockGroup(l, g, l.presetId ? getPreset(l.presetId)?.values : undefined))}
@@ -513,21 +541,7 @@ export default function Page() {
                             <MotionSection value={lang.motion} resolved={resolved.motion} onChange={(m) => setLang((l) => ({ ...l, motion: m }))} />
                           )}
                           {id === "theme" && (
-                            <ThemeSection
-                              mode={lang.mode}
-                              onChange={(m) =>
-                                setLang((l) => {
-                                  if (m === l.mode) return l;
-                                  return {
-                                    ...l,
-                                    mode: m,
-                                    colors: invertPalette(l.colors, m === "dark"),
-                                    presetId: null,
-                                    toneBaseline: toneBaselineOf(l),
-                                  };
-                                })
-                              }
-                            />
+                            <ThemeSection mode={lang.mode} onChange={setMode} />
                           )}
                         </div>
                       )}
@@ -571,16 +585,18 @@ export default function Page() {
               onCompare={setCompare}
               snapshots={snapshots}
               projectLabel={projectLabel(brief.projectType)}
+              mode={lang.mode}
+              onMode={setMode}
             />
-            <div className="min-h-0 flex-1 overflow-hidden">
+            <div className="min-h-0 flex-1 overflow-hidden p-2 sm:p-4 lg:p-5" style={STAGE_STYLE}>
               {compareLang ? (
-                <div className="grid h-full grid-cols-2 divide-x divide-white/10">
+                <div className="grid h-full grid-cols-2 gap-3">
                   {[
                     { l: compareLang, label: compareLabel },
                     { l: resolved, label: "After: Your vibe" },
                   ].map(({ l, label }) => (
                     <div key={label} className="flex min-w-0 flex-col overflow-hidden">
-                      <div className="shrink-0 bg-[#0f0f0f] px-3 py-1.5 text-[11px] font-medium uppercase tracking-wider text-white/70">{label}</div>
+                      <div className="shrink-0 truncate pb-1.5 text-[11px] font-medium uppercase tracking-wider text-white/70">{label}</div>
                       <div className="min-h-0 flex-1">
                         <Viewport lang={l} view={previewView} viewport={viewport} label={label} fitDesktop />
                       </div>

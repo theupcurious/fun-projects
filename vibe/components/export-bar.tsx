@@ -144,7 +144,7 @@ export function ExportBar({ lang, resolved, onReset }: ExportBarProps) {
   const activeFile = tab === "prompt" ? formatMeta.file : activeTab.file;
 
   return (
-    <div className="flex flex-col border-t border-white/10 bg-[#0d0d0d]">
+    <div className="flex flex-col border-t border-white/[0.07] bg-[#0e0e0e]">
       {open && (
         <div className="fixed inset-0 z-50 flex flex-col bg-[#111111] sm:relative sm:inset-auto sm:z-auto sm:border-b sm:border-white/10">
           <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-white/10 px-3 py-2">

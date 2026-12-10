@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ResolvedPalette } from "@/lib/types";
 import { contrastChecks } from "@/lib/contrast";
-import { cn } from "@/lib/utils";
+import { cn, POPOVER_CLASS } from "@/lib/utils";
 
 export function ContrastList({ colors, onAutoFix }: { colors: ResolvedPalette; onAutoFix: () => void }) {
   const checks = contrastChecks(colors);
@@ -85,7 +85,7 @@ export function ContrastBadge({ colors, onAutoFix }: { colors: ResolvedPalette; 
         {failing ? `WCAG: ${failing} issue${failing > 1 ? "s" : ""}` : "WCAG AA"}
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-80 rounded-lg border border-white/10 bg-[#1a1a1a] p-3 shadow-2xl">
+        <div className={cn(POPOVER_CLASS, "absolute right-0 top-full z-50 mt-2 w-80 p-3")}>
           <div className="mb-2 text-xs font-semibold text-white">Contrast health</div>
           <ContrastList
             colors={colors}

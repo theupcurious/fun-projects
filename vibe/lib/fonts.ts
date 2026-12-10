@@ -63,7 +63,8 @@ export function getFontByName(name: string): FontMeta | undefined {
 export const NON_GOOGLE_FONTS = new Set(["Cabinet Grotesk"]);
 
 export function buildGoogleFontsUrl(fonts: string[]): string {
-  const unique = [...new Set(fonts)].filter(Boolean);
+  // One unknown family makes Google reject the whole request, so drop them.
+  const unique = [...new Set(fonts)].filter((f) => f && !NON_GOOGLE_FONTS.has(f));
   if (unique.length === 0) return "";
 
   const families = unique
