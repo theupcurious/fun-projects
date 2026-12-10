@@ -273,6 +273,23 @@ const PROJECT_CONTENT: Record<ProjectType, PreviewContent> = {
   },
 };
 
+export const BRAND_MAX = 40;
+
+/** The user's product name, trimmed; undefined when unset or blank. */
+export function brandOf(lang: Pick<DesignLanguage, "brandName">): string | undefined {
+  const name = lang.brandName?.trim().slice(0, BRAND_MAX);
+  return name ? name : undefined;
+}
+
+/** `acme-design-kit.zip`, falling back to the direction (or "vibe") when the brand has no usable characters. */
+export function kitFilename(lang: DesignLanguage): string {
+  const slug = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const base = slug(brandOf(lang) ?? "") || slug(lang.presetId ?? "") || "vibe";
+  return `${base}-design-kit.zip`;
+}
+
 export function previewContent(lang: DesignLanguage): PreviewContent {
-  return PROJECT_CONTENT[getBrief(lang).projectType];
+  const content = PROJECT_CONTENT[getBrief(lang).projectType];
+  const brand = brandOf(lang);
+  return brand ? { ...content, brand } : content;
 }

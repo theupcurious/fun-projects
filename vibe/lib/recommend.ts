@@ -92,6 +92,7 @@ export function buildDesign(presetId: PresetId, brief: DesignBrief, mode: ThemeM
   const design: DesignLanguage = { ...preset.values, designBrief: brief, toneBaseline: toneForPreset(presetId) };
   if (mode !== design.mode) {
     design.mode = mode;
+    design.altColors = design.colors; // the preset's own palette stays the companion theme
     design.colors = invertPalette(design.colors, mode === "dark");
   }
   if (palette) {
@@ -99,6 +100,7 @@ export function buildDesign(presetId: PresetId, brief: DesignBrief, mode: ThemeM
     const paletteIsDark = hexToHsl(palette.background).l < 50;
     const fitted = paletteIsDark === (mode === "dark") ? palette : invertPalette(palette, mode === "dark");
     design.colors = autoFixContrast(fitted);
+    design.altColors = fitted === palette ? undefined : autoFixContrast(palette);
     design.presetId = null;
     // The image palette is hand-picked color: tone sliders shouldn't recolor it.
     design.toneLocks = ["color"];

@@ -1,7 +1,7 @@
 import type { ResolvedDesign } from "./types";
 import { getFontByName } from "./fonts";
 import { colorTokens } from "./code-exports";
-import { languageName, projectLabel, getBrief } from "./design-brief";
+import { brandOf, languageName, projectLabel, getBrief } from "./design-brief";
 import { MOTION_TOKENS } from "./resolve";
 
 /**
@@ -137,8 +137,9 @@ export async function renderStyleTile(lang: ResolvedDesign, scale = 2): Promise<
 
   // Header
   const brief = getBrief(lang);
-  label(`Style tile · ${projectLabel(brief.projectType)} · ${lang.mode} theme`, 60, 64);
-  heading(languageName(lang), 60, 118, 48, c.text, 900);
+  const brand = brandOf(lang);
+  label(`Style tile · ${brand ? `${languageName(lang)} · ` : ""}${projectLabel(brief.projectType)} · ${lang.mode} theme`, 60, 64);
+  heading(brand ?? languageName(lang), 60, 118, 48, c.text, 900);
   mono(`radius ${r}px · border ${bw}px · ${shape.shadowStyle} shadow · ${shape.spacingDensity} spacing · motion ${lang.motion} ${MOTION_TOKENS[lang.motion].duration}ms`, 60, 148, 13);
   ctx.fillStyle = c.border;
   ctx.fillRect(60, 172, W - 120, 1);

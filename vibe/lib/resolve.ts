@@ -133,9 +133,25 @@ export function deriveMotion(lang: DesignLanguage): MotionFeel {
   return tone.energy >= 3 ? "playful" : "snappy";
 }
 
+/** The stored palette for the mode this design is not currently in. */
+export function altPaletteOf(lang: DesignLanguage): ColorPalette {
+  return lang.altColors ?? invertPalette(lang.colors, lang.mode === "light");
+}
+
+/**
+ * Switch light ↔ dark without losing anything: the two palettes swap places,
+ * so flipping back returns the exact colors you left.
+ */
+export function withMode(lang: DesignLanguage, mode: DesignLanguage["mode"]): DesignLanguage {
+  if (mode === lang.mode) return lang;
+  return { ...lang, mode, colors: altPaletteOf(lang), altColors: lang.colors, toneBaseline: toneBaselineOf(lang) };
+}
+
 export function resolveDesign(lang: DesignLanguage): ResolvedDesign {
   const d = toneDelta(lang);
-  const colors = isLocked(lang, "color") ? lang.colors : applyColorTone(lang.colors, d);
+  const tone = (c: ColorPalette) => (isLocked(lang, "color") ? c : applyColorTone(c, d));
+  const colors = derivePalette(tone(lang.colors), lang.mode);
+  const alt = derivePalette(tone(altPaletteOf(lang)), lang.mode === "dark" ? "light" : "dark");
 
   const typography = { ...lang.typography };
   if (!isLocked(lang, "type")) {
@@ -170,7 +186,8 @@ export function resolveDesign(lang: DesignLanguage): ResolvedDesign {
 
   return {
     ...lang,
-    colors: derivePalette(colors, lang.mode),
+    colors,
+    pair: lang.mode === "dark" ? { light: alt, dark: colors } : { light: colors, dark: alt },
     typography,
     shape,
     motion: deriveMotion(lang),
@@ -204,8 +221,12 @@ export function unlockGroup(lang: DesignLanguage, group: TokenGroup, presetValue
   const next: DesignLanguage = { ...lang, toneLocks: (lang.toneLocks ?? []).filter((g) => g !== group) };
   if (presetValues) {
     // The preset may be authored in the other mode (after a light/dark toggle).
-    if (group === "color")
-      next.colors = presetValues.mode === lang.mode ? presetValues.colors : invertPalette(presetValues.colors, lang.mode === "dark");
+    if (group === "color") {
+      const same = presetValues.mode === lang.mode;
+      next.colors = same ? presetValues.colors : invertPalette(presetValues.colors, lang.mode === "dark");
+      // The preset's own palette is the authored version of whichever side it belongs to.
+      next.altColors = same ? undefined : presetValues.colors;
+    }
     if (group === "type") next.typography = presetValues.typography;
     if (group === "shape") next.shape = presetValues.shape;
   }

@@ -8,6 +8,7 @@ import { renderStyleTile, styleTileBlob } from "@/lib/style-tile";
 import { createZip, downloadBlob } from "@/lib/zip";
 import { getShareUrl } from "@/lib/url-state";
 import { cn } from "@/lib/utils";
+import { kitFilename } from "@/lib/design-brief";
 
 interface ExportBarProps {
   lang: DesignLanguage;
@@ -35,10 +36,6 @@ const CODE_TABS: { id: CodeTab; label: string; file: string }[] = [
 ];
 
 type Status = { kind: "idle" } | { kind: "ok" | "error"; message: string };
-
-function slug(text: string) {
-  return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "vibe";
-}
 
 export function ExportBar({ lang, resolved, onReset }: ExportBarProps) {
   const [format, setFormat] = useState<PromptFormat>("design-md");
@@ -131,7 +128,7 @@ export function ExportBar({ lang, resolved, onReset }: ExportBarProps) {
         { path: "fonts.html", data: fontsLink(resolved) },
         { path: "style-tile.png", data: png },
       ]);
-      downloadBlob(blob, `${slug(lang.presetId ?? "vibe")}-design-kit.zip`);
+      downloadBlob(blob, kitFilename(lang));
       flash({ kind: "ok", message: "Downloaded design kit" });
     } catch {
       flash({ kind: "error", message: "Couldn't build the kit" });

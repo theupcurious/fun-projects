@@ -16,9 +16,9 @@ import { DEFAULT_DESIGN, getPreset, getRandomDesign } from "@/lib/presets";
 import { useHistory } from "@/lib/use-history";
 import { encodeDesignToHash, readDesignFromUrl } from "@/lib/url-state";
 import { loadSnapshots, loadWork, newSnapshot, saveSnapshots, saveWork, type Snapshot } from "@/lib/storage";
-import { lockGroup, resolveDesign, toneBaselineOf, toneDrivenGroups, unlockGroup } from "@/lib/resolve";
+import { lockGroup, resolveDesign, toneBaselineOf, toneDrivenGroups, unlockGroup, withMode } from "@/lib/resolve";
 import { autoFixContrast, invertPalette } from "@/lib/contrast";
-import { getBrief, languageName, projectLabel, toneForPreset } from "@/lib/design-brief";
+import { brandOf, getBrief, languageName, projectLabel, toneForPreset } from "@/lib/design-brief";
 import { GENERIC_DEFAULT } from "@/lib/generic-default";
 import { getColorVariants, getTypographyVariants } from "@/lib/variants";
 import { MoodPicker } from "@/components/mood-picker";
@@ -248,6 +248,7 @@ export default function Page() {
       designBrief: { ...getBrief(current), tone: toneForPreset(id) },
       toneBaseline: toneForPreset(id),
       toneLocks: [],
+      brandName: current.brandName,
     }));
     setShowDirections(false);
   }
@@ -256,6 +257,7 @@ export default function Page() {
     const random = getRandomDesign();
     setLang((current) => ({
       ...random,
+      brandName: current.brandName,
       designBrief: { ...getBrief(current), tone: random.toneBaseline ?? getBrief(current).tone },
     }));
     setShowDirections(false);
@@ -265,7 +267,8 @@ export default function Page() {
     setLang((l) => {
       const r = resolveDesign(l);
       const fixed = autoFixContrast(r.colors);
-      return lockGroup({ ...l, colors: storePalette(l.colors, r.colors, fixed) }, "color");
+      const colors = storePalette(l.colors, r.colors, fixed);
+      return lockGroup({ ...l, colors, altColors: syncAlt(l, r, colors) }, "color");
     });
   }
 
@@ -274,7 +277,7 @@ export default function Page() {
       const r = resolveDesign(l);
       // Start from what the user saw (tone included), so nothing jumps.
       const seen = storePalette(l.colors, r.colors, { ...pickCore(r.colors), ...next });
-      return lockGroup({ ...l, colors: seen, toneBaseline: toneBaselineOf(l) }, "color");
+      return lockGroup({ ...l, colors: seen, altColors: syncAlt(l, r, seen), toneBaseline: toneBaselineOf(l) }, "color");
     });
   }
 
@@ -288,11 +291,8 @@ export default function Page() {
   }
 
   function setMode(m: ThemeMode) {
-    setLang((l) => {
-      if (m === l.mode) return l;
-      // Keep presetId: the direction (name, type pairings, prompt blurb) survives a mode flip.
-      return { ...l, mode: m, colors: invertPalette(l.colors, m === "dark"), toneBaseline: toneBaselineOf(l) };
-    });
+    // Keep presetId: the direction (name, type pairings, prompt blurb) survives a mode flip.
+    setLang((l) => withMode(l, m));
   }
 
   function deleteSnapshot(s: Snapshot) {
@@ -347,7 +347,7 @@ export default function Page() {
       <div className="h-screen bg-[#0d0d0d]">
         <GuidedFlow
           onComplete={(design) => {
-            setLang(design);
+            setLang((l) => ({ ...design, brandName: l.brandName }));
             setShowDirections(false);
             goEditor();
           }}
@@ -373,7 +373,7 @@ export default function Page() {
             </button>
             <span className="hidden min-w-0 truncate text-xs text-white/70 md:inline" title="Current direction · project type">
               <span className="font-medium text-white">{presetName ?? "Custom"}</span>
-              <span className="text-white/60"> · {projectLabel(brief.projectType)}</span>
+              <span className="text-white/60"> · {brandOf(lang) ?? projectLabel(brief.projectType)}</span>
             </span>
             <div className="ml-1 flex items-center gap-0.5 border-l border-white/10 pl-3">
               <button
@@ -490,6 +490,8 @@ export default function Page() {
                     <BriefSection
                       brief={brief}
                       baseline={toneBaselineOf(lang)}
+                      brandName={lang.brandName ?? ""}
+                      onBrandName={(brandName) => setLang((l) => ({ ...l, brandName: brandName || undefined }))}
                       onChange={(designBrief) => setLang((l) => ({ ...l, designBrief, toneBaseline: toneBaselineOf(l) }))}
                       locks={locks}
                       onUnlock={(g) => setLang((l) => unlockGroup(l, g, l.presetId ? getPreset(l.presetId)?.values : undefined))}
@@ -623,6 +625,18 @@ function colorVariantsFor(lang: DesignLanguage) {
   const variants = getColorVariants(preset.id);
   if (preset.values.mode === lang.mode) return variants;
   return variants.map((v) => ({ ...v, values: invertPalette(v.values, lang.mode === "dark") }));
+}
+
+/**
+ * The other mode's palette after a color edit locks the group: keep what the
+ * user saw there (tone included), and re-derive only the tokens they changed.
+ */
+function syncAlt(l: DesignLanguage, r: ResolvedDesign, next: ColorPalette): ColorPalette {
+  const seenAlt = l.mode === "dark" ? r.pair.light : r.pair.dark;
+  const derived = invertPalette(next, l.mode === "light");
+  const out = { ...l.altColors, ...pickCore(seenAlt) } as ColorPalette;
+  for (const k of CORE_COLOR_KEYS) if (next[k] !== r.colors[k]) out[k] = derived[k];
+  return out;
 }
 
 function pickCore(colors: ResolvedPalette): ColorPalette {

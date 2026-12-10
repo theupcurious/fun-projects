@@ -104,6 +104,10 @@ export interface DesignLanguage {
   shape: Shape;
   components: ComponentStyle;
   mode: ThemeMode;
+  /** The palette for the other mode (light ↔ dark). Derived from `colors` when unset. */
+  altColors?: ColorPalette;
+  /** Optional product / brand name shown in previews and exports. */
+  brandName?: string;
   designBrief?: DesignBrief;
   /** Motion feel. Derived from tone when unset. */
   motion?: MotionFeel;
@@ -116,6 +120,8 @@ export interface DesignLanguage {
 /** The effective design after tone deltas and derived tokens: what the preview and exports render. */
 export interface ResolvedDesign extends DesignLanguage {
   colors: ResolvedPalette;
+  /** Both palettes, resolved the same way: exports ship a light and a dark theme. */
+  pair: { light: ResolvedPalette; dark: ResolvedPalette };
   motion: MotionFeel;
   /** Continuous spacing multiplier (1 = default density). */
   spacingScale: number;

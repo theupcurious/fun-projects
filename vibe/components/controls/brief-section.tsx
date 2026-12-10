@@ -2,7 +2,8 @@
 
 import { BookOpen, LayoutDashboard, Megaphone, Palette, ShoppingBag, UserRound, type LucideIcon } from "lucide-react";
 import type { DesignBrief, ProjectType, TokenGroup, ToneAxisKey, ToneProfile } from "@/lib/types";
-import { AVOIDANCE_OPTIONS, PROJECT_TYPES, TONE_AXES } from "@/lib/design-brief";
+import { useEffect, useRef, useState } from "react";
+import { AVOIDANCE_OPTIONS, BRAND_MAX, PROJECT_TYPES, TONE_AXES } from "@/lib/design-brief";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +15,8 @@ interface BriefSectionProps {
   onUnlock?: (group: TokenGroup) => void;
   /** Tone the current tokens were authored at; sliders move tokens by the difference. */
   baseline?: ToneProfile;
+  brandName?: string;
+  onBrandName?: (name: string) => void;
 }
 
 const PROJECT_ICON: Record<ProjectType, LucideIcon> = {
@@ -36,11 +39,56 @@ const AXIS_EFFECT: Record<ToneAxisKey, { text: string; group: TokenGroup }> = {
 
 const GROUP_LABEL: Record<TokenGroup, string> = { color: "Color", type: "Type", shape: "Shape" };
 
+/**
+ * Typing updates the preview after a short pause (one undo step per pause,
+ * not per keystroke); blur or Enter commits at once.
+ */
+function BrandField({ value, onCommit }: { value: string; onCommit: (name: string) => void }) {
+  const [draft, setDraft] = useState(value);
+  const [synced, setSynced] = useState(value);
+  const timer = useRef<number | undefined>(undefined);
+  // Undo, a new direction or a restored snapshot changes the stored name: follow it.
+  // Our own commits store the trimmed draft, so leave the draft alone then
+  // (a trailing space mid-typing must survive).
+  if (value !== synced) {
+    setSynced(value);
+    if (value !== draft.trim()) setDraft(value);
+  }
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  function commit(next: string) {
+    window.clearTimeout(timer.current);
+    if (next.trim() !== value.trim()) onCommit(next.trim());
+  }
+
+  return (
+    <input
+      id="brand-name"
+      value={draft}
+      maxLength={BRAND_MAX}
+      placeholder="Your product name (optional)"
+      autoComplete="off"
+      spellCheck={false}
+      onChange={(e) => {
+        const next = e.target.value;
+        setDraft(next);
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => commit(next), 450);
+      }}
+      onBlur={() => commit(draft)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") commit(draft);
+      }}
+      className="w-full rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[13px] text-white placeholder:text-white/35 focus:border-white/30 focus:outline-none"
+    />
+  );
+}
+
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/65">{children}</div>;
 }
 
-export function BriefSection({ brief, onChange, locks = [], onUnlock, baseline }: BriefSectionProps) {
+export function BriefSection({ brief, onChange, locks = [], onUnlock, baseline, brandName = "", onBrandName }: BriefSectionProps) {
   function updateProject(projectType: ProjectType) {
     onChange({ ...brief, projectType });
   }
@@ -84,6 +132,14 @@ export function BriefSection({ brief, onChange, locks = [], onUnlock, baseline }
             );
           })}
         </div>
+        {onBrandName && (
+          <div className="mt-2.5">
+            <label htmlFor="brand-name" className="mb-1 block text-[11px] text-white/60">
+              Brand / product name
+            </label>
+            <BrandField value={brandName} onCommit={onBrandName} />
+          </div>
+        )}
       </div>
 
       <div>

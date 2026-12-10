@@ -1,9 +1,10 @@
-import type { DesignLanguage, ProjectType, PromptFormat, ResolvedDesign } from "./types";
+import type { DesignLanguage, ProjectType, PromptFormat, ResolvedDesign, ResolvedPalette } from "./types";
 import { SHADOW_CSS_MAP } from "./types";
 import { getPreset } from "./presets";
 import {
   avoidanceLabel,
   avoidancePrompt,
+  brandOf,
   describeTone,
   designPillars,
   getBrief,
@@ -81,9 +82,42 @@ function implementationRules(lang: ResolvedDesign, brief: ReturnType<typeof getB
 }
 
 function contrastNote(lang: ResolvedDesign): string {
-  const failing = contrastChecks(lang.colors).filter((c) => !c.pass);
-  if (failing.length === 0) return "All core text/background pairs pass WCAG AA. Keep it that way: don't place muted text on colored fills.";
-  return `Known contrast gaps (fix before shipping): ${failing.map((f) => `${f.label} ${f.ratio}:1 < ${f.min}:1`).join("; ")}.`;
+  const gaps = (["light", "dark"] as const).flatMap((m) =>
+    contrastChecks(lang.pair[m]).filter((c) => !c.pass).map((f) => `${m}: ${f.label} ${f.ratio}:1 < ${f.min}:1`)
+  );
+  if (gaps.length === 0) return "All core text/background pairs pass WCAG AA in both themes. Keep it that way: don't place muted text on colored fills.";
+  return `Known contrast gaps (fix before shipping): ${gaps.join("; ")}.`;
+}
+
+function paletteRows(c: ResolvedPalette): string {
+  return `- Primary: ${c.primary} (text on primary: ${c.onPrimary})
+- Secondary: ${c.secondary}
+- Accent: ${c.accent}
+- Background: ${c.background}
+- Surface (cards, panels): ${c.surface}
+- Text: ${c.text}
+- Text muted: ${c.textMuted}
+- Border: ${c.border}
+- Status: success ${c.success}, warning ${c.warning}, error ${c.error}`;
+}
+
+function paletteLines(lang: ResolvedDesign): string {
+  const other = lang.mode === "dark" ? "light" : "dark";
+  const otherPalette = lang.mode === "dark" ? lang.pair.light : lang.pair.dark;
+  return `Primary theme (${lang.mode}):
+${paletteRows(lang.colors)}
+
+Companion ${other} theme (same roles; in the tokens below light lives in \`:root\`, dark in \`.dark\`):
+${paletteRows(otherPalette)}`;
+}
+
+function themeRules(lang: ResolvedDesign): string {
+  const primary = lang.mode === "dark" ? "Dark" : "Light";
+  const other = lang.mode === "dark" ? "light" : "dark";
+  return `${primary}-first design: ship the ${lang.mode} theme as the default (background ${lang.colors.background}).
+- The ${other} theme is part of the system: every color token has a value in both \`:root\` (light) and \`.dark\`.
+- Switch themes by toggling the \`dark\` class on <html> (next-themes \`attribute="class"\` works as-is). Never hard-code a color for one theme only.
+- Components reference tokens, not hex values, so both themes stay in sync automatically.`;
 }
 
 function promptBody(lang: ResolvedDesign, includeCode: boolean): string {
@@ -110,6 +144,8 @@ ${tokensCss(lang)}
 
 ### Tailwind v4 (add below the tokens if the project uses Tailwind)
 \`\`\`css
+@custom-variant dark (&:where(.dark, .dark *));
+
 ${tailwindThemeBlock(lang)}
 \`\`\`
 
@@ -128,7 +164,7 @@ ${nextFontSnippet(lang)}
 
 Use this design language for all UI work in this project. Do not fall back to default AI-generated styles.
 
-### Product Context
+### Product Context${brandOf(lang) ? `\n- Product: ${brandOf(lang)}` : ""}
 - Project type: ${projectLabel(brief.projectType)}
 - Layout pattern: ${PROJECT_LAYOUT[brief.projectType]}
 - Tone: ${tone.join("; ")}
@@ -140,15 +176,7 @@ ${pillars.map((p) => `- ${p}`).join("\n")}
 ${avoidances.length > 0 ? avoidances.map((a) => `- ${a}`).join("\n") : "- Do not introduce visual patterns that conflict with the design principles above."}
 
 ### Color Palette
-- Primary: ${lang.colors.primary} (text on primary: ${lang.colors.onPrimary})
-- Secondary: ${lang.colors.secondary}
-- Accent: ${lang.colors.accent}
-- Background: ${lang.colors.background}
-- Surface (cards, panels): ${lang.colors.surface}
-- Text: ${lang.colors.text}
-- Text muted: ${lang.colors.textMuted}
-- Border: ${lang.colors.border}
-- Status: success ${lang.colors.success}, warning ${lang.colors.warning}, error ${lang.colors.error}
+${paletteLines(lang)}
 - Accessibility: ${contrastNote(lang)}
 
 ### Typography
@@ -181,7 +209,7 @@ ${avoidances.length > 0 ? avoidances.map((a) => `- ${a}`).join("\n") : "- Do not
 - Empty, loading, and error states use the same tone, not default framework styling
 
 ### Theme
-${lang.mode === "dark" ? "Dark-mode-first design. Do not add a light mode unless explicitly requested." : `Light-mode design. Background is ${lang.colors.background}.`}
+${themeRules(lang)}
 
 ### Overall Aesthetic
 ${aestheticBlurb}
@@ -193,11 +221,12 @@ ${implementationRules(lang, brief)}${code}`;
 function starterPrompt(lang: ResolvedDesign): string {
   const brief = getBrief(lang);
   const c = lang.colors;
-  return `Build a ${projectLabel(brief.projectType).toLowerCase()} with a distinctive, non-generic design. Follow this design system exactly.
+  const brand = brandOf(lang);
+  return `Build a ${projectLabel(brief.projectType).toLowerCase()}${brand ? ` for ${brand}` : ""} with a distinctive, non-generic design. Follow this design system exactly.
 
 **Layout:** ${PROJECT_LAYOUT[brief.projectType]}
 
-**Feel:** ${describeTone(brief.tone).join("; ")}. ${lang.mode === "dark" ? "Dark" : "Light"} theme.
+**Feel:** ${describeTone(brief.tone).join("; ")}. ${lang.mode === "dark" ? "Dark" : "Light"} theme first, with a matching ${lang.mode === "dark" ? "light" : "dark"} theme (light in \`:root\`, dark in \`.dark\` in the tokens below).
 
 **Colors (use only these):** primary ${c.primary} with ${c.onPrimary} text on it · secondary ${c.secondary} · accent ${c.accent} · background ${c.background} · surface ${c.surface} · text ${c.text} · muted text ${c.textMuted} · border ${c.border} · success ${c.success} · warning ${c.warning} · error ${c.error}
 
@@ -220,7 +249,7 @@ export function generatePrompt(input: DesignLanguage | ResolvedDesign, format: P
   const name = languageName(lang);
 
   if (format === "design-md") {
-    return `# DESIGN.md: ${name}
+    return `# DESIGN.md: ${brandOf(lang) ? `${brandOf(lang)} · ` : ""}${name}
 
 > Generated by Vibe. Attach style-tile.png alongside this file when prompting a multimodal agent.
 

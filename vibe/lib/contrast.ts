@@ -137,9 +137,11 @@ export function invertPalette(
     const ratio = contrastRatio(newColors[key], newBg);
     if (ratio < 3) {
       const { h, s } = hexToHsl(newColors[key]);
-      newColors[key] = hslToHex(h, s, toDark ? 65 : 35);
+      newColors[key] = ensureContrast(hslToHex(h, s, toDark ? 65 : 35), newBg, 3);
     }
   }
+  // Muted text is body copy: hold it to AA in the derived theme too.
+  newColors.textMuted = ensureContrast(newColors.textMuted, newBg, 4.5);
 
   return newColors;
 }
