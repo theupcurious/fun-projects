@@ -34,7 +34,11 @@ async function loadFonts(lang: ResolvedDesign) {
 }
 
 function withAlpha(hex: string, a: number): string {
-  return hex + Math.round(a * 255).toString(16).padStart(2, "0");
+  const clean = hex.trim();
+  const full = /^#[0-9a-f]{3}$/i.test(clean)
+    ? `#${clean[1]}${clean[1]}${clean[2]}${clean[2]}${clean[3]}${clean[3]}`
+    : clean.slice(0, 7);
+  return full + Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, "0");
 }
 
 export async function renderStyleTile(lang: ResolvedDesign, scale = 2): Promise<HTMLCanvasElement> {

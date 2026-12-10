@@ -131,6 +131,13 @@ export function GuidedFlow({ onComplete, onBack }: GuidedFlowProps) {
   const [imagePalette, setImagePalette] = useState<{ palette: ColorPalette; url: string } | null>(null);
   const [useImage, setUseImage] = useState(true);
 
+  useEffect(() => {
+    const url = imagePalette?.url;
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [imagePalette?.url]);
+
   const brief: DesignBrief = { projectType, tone, avoidances };
   const ranked = useMemo(() => rankPresets({ projectType, tone, avoidances }, mode).slice(0, 3), [projectType, tone, avoidances, mode]);
   const palette = useImage ? imagePalette?.palette ?? null : null;

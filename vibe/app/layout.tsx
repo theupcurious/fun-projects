@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Space_Grotesk } from "next/font/google";
+import { IBM_Plex_Mono, Instrument_Sans, Instrument_Serif, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -7,6 +7,12 @@ const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
   weight: ["300", "400", "500", "600", "700"],
 });
+
+// Landing-page faces. They only define CSS variables here; the welcome screen
+// opts into them, so the editor keeps Space Grotesk.
+const landingSerif = Instrument_Serif({ variable: "--font-landing-serif", subsets: ["latin"], weight: "400", style: ["normal", "italic"] });
+const landingSans = Instrument_Sans({ variable: "--font-landing-sans", subsets: ["latin"], weight: ["400", "500", "600"] });
+const landingMono = IBM_Plex_Mono({ variable: "--font-landing-mono", subsets: ["latin"], weight: ["400", "500"] });
 
 export const metadata: Metadata = {
   title: "Vibe — Design Language Generator",
@@ -27,7 +33,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} h-full antialiased`}
+      className={`${spaceGrotesk.variable} ${landingSerif.variable} ${landingSans.variable} ${landingMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body

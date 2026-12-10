@@ -101,8 +101,8 @@ export function buildDesign(presetId: PresetId, brief: DesignBrief, mode: ThemeM
     const fitted = paletteIsDark === (mode === "dark") ? palette : invertPalette(palette, mode === "dark");
     design.colors = autoFixContrast(fitted);
     design.altColors = fitted === palette ? undefined : autoFixContrast(palette);
-    design.presetId = null;
-    // The image palette is hand-picked color: tone sliders shouldn't recolor it.
+    // The image palette is hand-picked color: tone sliders shouldn't recolor it,
+    // while keeping presetId preserves typography/shape direction metadata.
     design.toneLocks = ["color"];
   }
   return design;

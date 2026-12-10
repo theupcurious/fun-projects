@@ -77,7 +77,7 @@ export function CommerceTemplate({ lang }: { lang: ResolvedDesign }) {
       </section>
 
       {/* Category chips */}
-      <div style={{ display: "flex", gap: 8, padding: `0 ${sp(24)} ${sp(20)}`, overflowX: "auto" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, padding: `0 ${sp(24)} ${sp(20)}` }}>
         {["All", "Ceramics", "Textiles", "Furniture", "Lighting", "Under $100"].map((chip, i) => (
           <span
             key={chip}

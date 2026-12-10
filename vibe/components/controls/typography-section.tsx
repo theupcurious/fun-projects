@@ -204,24 +204,25 @@ export function TypographySection({ typography, onChange, presetId, variants }: 
       {variants && variants.length > 0 && (
         <div>
           <div className="mb-1.5 text-[11px] uppercase tracking-wider text-white/65">Pairings</div>
-          <div className="flex gap-1.5">
+          <div className="grid grid-cols-3 gap-1.5">
             {variants.map((v) => {
               const active = typographyMatch(typography, v.values);
               return (
                 <button
                   key={v.name}
                   onClick={() => onChange(v.values)}
+                  title={`${v.name}: ${v.values.headingFont} + ${v.values.bodyFont}`}
                   className={cn(
-                    "flex flex-1 flex-col gap-0.5 rounded-md border px-2 py-2 text-left transition-colors",
+                    "flex min-w-0 flex-col gap-0.5 rounded-md border px-2 py-2 text-left transition-colors",
                     active
                       ? "border-white/30 bg-white/10"
                       : "border-white/8 bg-white/[0.03] hover:bg-white/[0.06]"
                   )}
                 >
-                  <span className={cn("text-[11px] leading-tight truncate", active ? "text-white/80" : "text-white/65")}>
+                  <span className={cn("block w-full truncate text-[11px] leading-tight", active ? "text-white/85" : "text-white/65")}>
                     {v.name}
                   </span>
-                  <span className="text-[11px] text-white/60 truncate">
+                  <span className="block w-full truncate text-[10px] text-white/60">
                     {v.values.headingFont.split(" ")[0]} + {v.values.bodyFont.split(" ")[0]}
                   </span>
                 </button>

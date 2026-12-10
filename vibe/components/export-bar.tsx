@@ -126,6 +126,7 @@ export function ExportBar({ lang, resolved, onReset }: ExportBarProps) {
         { path: "shadcn-theme.css", data: shadcnCss(resolved) },
         { path: "tokens.json", data: designTokensJson(resolved) },
         { path: "fonts.html", data: fontsLink(resolved) },
+        { path: "fonts.tsx", data: nextFontSnippet(resolved) },
         { path: "style-tile.png", data: png },
       ]);
       downloadBlob(blob, kitFilename(lang));
@@ -198,52 +199,56 @@ export function ExportBar({ lang, resolved, onReset }: ExportBarProps) {
                 <span className="text-[11px] text-white/65">{codeText.length.toLocaleString()} chars</span>
               </>
             )}
-            <span className="ml-auto text-[11px] text-white/60">
-              Exports use the live tokens shown in the preview, tone adjustments included.
+            <span className="ml-auto hidden text-[11px] text-white/60 lg:inline">
+              Uses live preview tokens, tone adjustments included.
             </span>
           </div>
         </div>
       )}
 
-      <div className="flex flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center lg:gap-4">
-        <div className="flex items-center gap-1 overflow-x-auto" role="radiogroup" aria-label="Prompt format">
+      <div className="flex flex-col gap-2.5 px-4 py-2.5 lg:flex-row lg:items-center lg:gap-3">
+        <div
+          className="flex shrink-0 items-center gap-0.5 overflow-x-auto rounded-lg border border-white/10 bg-white/[0.03] p-0.5"
+          role="radiogroup"
+          aria-label="Prompt format"
+        >
           {FORMAT_OPTIONS.map((opt) => (
             <button
               key={opt.value}
               role="radio"
               aria-checked={format === opt.value}
+              title={`${opt.label} — ${opt.hint}`}
               onClick={() => setFormat(opt.value)}
               className={cn(
-                "flex shrink-0 flex-col items-start rounded-md px-2.5 py-1.5 transition-colors",
+                "shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
                 format === opt.value ? "bg-white/15 text-white" : "text-white/70 hover:bg-white/5 hover:text-white"
               )}
             >
-              <span className="text-xs font-medium">{opt.label}</span>
-              <span className={cn("text-[11px] leading-tight", format === opt.value ? "text-white/70" : "text-white/65")}>{opt.hint}</span>
+              {opt.label}
             </button>
           ))}
         </div>
 
-        <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1.5 lg:flex-nowrap">
           {status.kind !== "idle" && (
-            <span role="status" className={cn("text-xs", status.kind === "ok" ? "text-emerald-400" : "text-red-400")}>
+            <span role="status" className={cn("truncate text-xs", status.kind === "ok" ? "text-emerald-400" : "text-red-400")}>
               {status.message}
             </span>
           )}
-          <button onClick={onReset} className="rounded-md border border-white/10 px-3 py-1.5 text-xs text-white/65 transition-colors hover:border-white/25 hover:text-white">
+          <button onClick={onReset} className="shrink-0 whitespace-nowrap rounded-md border border-white/10 px-2.5 py-1.5 text-xs text-white/65 transition-colors hover:border-white/25 hover:text-white">
             Reset
           </button>
           <button
             onClick={() => copy(getShareUrl(lang), "share link")}
-            className="rounded-md border border-white/10 px-3 py-1.5 text-xs text-white/70 transition-colors hover:border-white/25 hover:text-white"
+            className="shrink-0 whitespace-nowrap rounded-md border border-white/10 px-2.5 py-1.5 text-xs text-white/70 transition-colors hover:border-white/25 hover:text-white"
           >
-            Share link
+            Share
           </button>
           <button
             onClick={() => setOpen((p) => !p)}
             aria-expanded={open}
             className={cn(
-              "rounded-md border px-3 py-1.5 text-xs transition-colors",
+              "shrink-0 whitespace-nowrap rounded-md border px-2.5 py-1.5 text-xs transition-colors",
               open ? "border-white/30 bg-white/10 text-white" : "border-white/10 text-white/70 hover:border-white/25 hover:text-white"
             )}
           >
@@ -252,14 +257,14 @@ export function ExportBar({ lang, resolved, onReset }: ExportBarProps) {
           <button
             onClick={downloadKit}
             disabled={busy}
-            title="DESIGN.md, CLAUDE.md, .cursor/rules/design.mdc, tokens.css, Tailwind, shadcn, tokens.json, style-tile.png"
-            className="rounded-md border border-white/10 px-3 py-1.5 text-xs text-white/70 transition-colors hover:border-white/25 hover:text-white disabled:opacity-50"
+            title="Download .zip: DESIGN.md, CLAUDE.md, .cursor/rules/design.mdc, tokens.css, Tailwind, shadcn, tokens.json, fonts.html, fonts.tsx, style-tile.png"
+            className="shrink-0 whitespace-nowrap rounded-md border border-white/10 px-2.5 py-1.5 text-xs text-white/70 transition-colors hover:border-white/25 hover:text-white disabled:opacity-50"
           >
-            {busy ? "Building…" : "Download kit .zip"}
+            {busy ? "Building…" : "Kit .zip"}
           </button>
           <button
             onClick={() => copy(promptText, formatMeta.label)}
-            className="flex items-center gap-2 rounded-md bg-white px-4 py-1.5 text-sm font-medium text-black transition-colors hover:bg-white/90"
+            className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-white px-3.5 py-1.5 text-xs font-semibold text-black transition-colors hover:bg-white/90"
           >
             <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden>
               <rect x="5" y="5" width="9" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.5" />

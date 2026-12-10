@@ -15,10 +15,14 @@ export function hoverShade(hex: string, mode: ResolvedDesign["mode"]): string {
 }
 
 export function alpha(hex: string, a: number): string {
+  const clean = hex.trim();
+  const full = /^#[0-9a-f]{3}$/i.test(clean)
+    ? `#${clean[1]}${clean[1]}${clean[2]}${clean[2]}${clean[3]}${clean[3]}`
+    : clean.slice(0, 7);
   const v = Math.round(Math.max(0, Math.min(1, a)) * 255)
     .toString(16)
     .padStart(2, "0");
-  return `${hex}${v}`;
+  return `${full}${v}`;
 }
 
 export function focusRing(lang: ResolvedDesign): React.CSSProperties {

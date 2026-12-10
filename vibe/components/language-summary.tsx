@@ -7,7 +7,7 @@ export function LanguageSummary({ lang }: { lang: DesignLanguage }) {
   const brief = getBrief(lang);
   const pillars = designPillars(lang).slice(0, 4);
   const avoidances = brief.avoidances.length > 0
-    ? brief.avoidances.slice(0, 4).map(avoidanceLabel)
+    ? brief.avoidances.map(avoidanceLabel)
     : AVOIDANCE_OPTIONS.slice(0, 2).map((a) => a.label);
 
   return (
