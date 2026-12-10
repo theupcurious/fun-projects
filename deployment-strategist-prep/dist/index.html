@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Practice a deployment strategist case, from customer discovery to a pilot recommendation.">
+  <title>Fieldwork — Deployment Strategist Prep</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">Skip to workspace</a>
+  <div class="app">
+    <aside class="rail">
+      <a class="brand" href="#case"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Fieldwork</a>
+      <p class="rail-label">Deployment Strategist Prep</p>
+      <nav aria-label="Main navigation">
+        <a href="#case" id="case-nav"><span aria-hidden="true">▤</span> Practice case</a>
+        <a href="#guide" id="guide-nav"><span aria-hidden="true">◫</span> Study guide</a>
+      </nav>
+      <div class="rail-bottom">
+        <div class="rail-caption"><span>Case progress</span><span id="progress-label">0 of 4</span></div>
+        <progress id="progress" value="0" max="4" aria-label="Case progress"></progress>
+        <p>Drafts are saved in this browser.</p>
+      </div>
+    </aside>
+
+    <main id="workspace" tabindex="-1">
+      <header class="top">
+        <span id="breadcrumb">Practice <span aria-hidden="true">/</span> Support backlog</span>
+        <button class="timer" type="button" id="timer" aria-describedby="timer-note"><span aria-hidden="true">◷</span> <span id="timer-value">45:00</span> <span id="timer-action">Start timer</span></button>
+        <span class="sr-only" id="timer-note">Optional practice timer. The case stays open when time runs out.</span>
+      </header>
+      <section id="case-view">
+        <div class="hero">
+          <span class="eyebrow">Customer deployment case</span>
+          <h1>Clear the support backlog.</h1>
+          <p>A retailer wants an AI agent. Find the bottleneck, scope a pilot, and defend your recommendation when the constraints change.</p>
+          <div class="hero-meta"><span>45 min suggested</span><span>Discovery · Data · Pilot</span></div>
+          <div class="hero-grid" aria-hidden="true"><i></i><i></i><i></i></div>
+        </div>
+        <div class="case-content">
+          <nav class="stages" id="stages" aria-label="Case stages"></nav>
+          <div class="workbench">
+            <section class="card case-panel" aria-labelledby="materials-title">
+              <div class="card-top"><h2 id="materials-title">Case materials</h2></div>
+              <div id="materials-tabs" class="tabs" role="tablist" aria-label="Case materials"></div>
+              <div id="materials" role="tabpanel" tabindex="0"></div>
+            </section>
+            <section class="card response-panel" aria-labelledby="stage-title">
+              <div class="card-top" id="stage-header"></div>
+              <div id="stage-body"></div>
+            </section>
+          </div>
+        </div>
+      </section>
+      <section id="guide-view" hidden></section>
+    </main>
+  </div>
+  <div class="sr-only" id="announcement" role="status"></div>
+</body>
+</html>
