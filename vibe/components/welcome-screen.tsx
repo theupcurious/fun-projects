@@ -30,7 +30,7 @@ function matchesFilter(preset: Preset, filter: GalleryFilter): boolean {
 
 const HERO_PRESETS: PresetId[] = ["editorial", "neon", "brutalist", "organic", "luxury"];
 
-const OUTPUTS = ["DESIGN.md", "CLAUDE.md", "Cursor .mdc", "Tailwind v4", "shadcn/ui", "tokens.json", "style-tile.png"];
+const OUTPUTS = ["DESIGN.md", "CLAUDE.md", "Cursor .mdc", "Tailwind v4", "shadcn/ui", "style-tile.png"];
 
 interface WelcomeScreenProps {
   onStartGuided: () => void;
@@ -279,9 +279,9 @@ export function WelcomeScreen({ onStartGuided, onSkip, onSelectPreset, resume }:
 
             <div className="mt-8 max-w-xl">
               <div className="mb-2 text-[11px] uppercase tracking-[0.2em] text-white/60">Exports straight into</div>
-              <ul className="flex flex-wrap gap-1.5">
+              <ul className="flex flex-wrap gap-1">
                 {OUTPUTS.map((o) => (
-                  <li key={o} className="rounded border border-white/10 bg-white/[0.04] px-2 py-1 font-mono text-[11px] text-white/80">
+                  <li key={o} className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-1 font-mono text-[11px] text-white/80">
                     {o}
                   </li>
                 ))}

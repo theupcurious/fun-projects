@@ -10,7 +10,7 @@ import type {
   TokenGroup,
   ToneProfile,
 } from "./types";
-import { bestTextOn, ensureContrast, hexToHsl, hexToRgb, hslToHex } from "./contrast";
+import { bestTextOn, ensureContrast, hexToHsl, hexToRgb, hslToHex, invertPalette } from "./contrast";
 import { getBrief, toneForPreset } from "./design-brief";
 
 /**
@@ -203,7 +203,9 @@ export function lockGroup(lang: DesignLanguage, group: TokenGroup): DesignLangua
 export function unlockGroup(lang: DesignLanguage, group: TokenGroup, presetValues?: DesignLanguage): DesignLanguage {
   const next: DesignLanguage = { ...lang, toneLocks: (lang.toneLocks ?? []).filter((g) => g !== group) };
   if (presetValues) {
-    if (group === "color") next.colors = presetValues.colors;
+    // The preset may be authored in the other mode (after a light/dark toggle).
+    if (group === "color")
+      next.colors = presetValues.mode === lang.mode ? presetValues.colors : invertPalette(presetValues.colors, lang.mode === "dark");
     if (group === "type") next.typography = presetValues.typography;
     if (group === "shape") next.shape = presetValues.shape;
   }

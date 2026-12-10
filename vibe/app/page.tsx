@@ -290,7 +290,8 @@ export default function Page() {
   function setMode(m: ThemeMode) {
     setLang((l) => {
       if (m === l.mode) return l;
-      return { ...l, mode: m, colors: invertPalette(l.colors, m === "dark"), presetId: null, toneBaseline: toneBaselineOf(l) };
+      // Keep presetId: the direction (name, type pairings, prompt blurb) survives a mode flip.
+      return { ...l, mode: m, colors: invertPalette(l.colors, m === "dark"), toneBaseline: toneBaselineOf(l) };
     });
   }
 
@@ -517,7 +518,7 @@ export default function Page() {
                               colors={resolved.colors}
                               mode={lang.mode}
                               onChange={editColors}
-                              variants={lang.presetId ? getColorVariants(lang.presetId) : undefined}
+                              variants={colorVariantsFor(lang)}
                             />
                           )}
                           {id === "type" && (
@@ -613,6 +614,15 @@ export default function Page() {
       </div>
     </>
   );
+}
+
+/** A preset's color variants, inverted when the user flipped the preset's light/dark mode. */
+function colorVariantsFor(lang: DesignLanguage) {
+  const preset = lang.presetId ? getPreset(lang.presetId) : undefined;
+  if (!preset) return undefined;
+  const variants = getColorVariants(preset.id);
+  if (preset.values.mode === lang.mode) return variants;
+  return variants.map((v) => ({ ...v, values: invertPalette(v.values, lang.mode === "dark") }));
 }
 
 function pickCore(colors: ResolvedPalette): ColorPalette {

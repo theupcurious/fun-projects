@@ -93,9 +93,12 @@ function promptBody(lang: ResolvedDesign, includeCode: boolean): string {
   const avoidances = brief.avoidances.map(avoidancePrompt);
   const tone = describeTone(brief.tone);
   const motion = MOTION_TOKENS[lang.motion];
+  const modeNote =
+    preset && preset.values.mode !== lang.mode
+      ? ` Adapted to a ${lang.mode} theme: where this description implies a ${preset.values.mode} background, follow the ${lang.mode} color tokens below instead.`
+      : "";
   const aestheticBlurb =
-    preset?.aestheticBlurb ??
-    `${lang.mode === "dark" ? "Dark" : "Light"} theme with a custom design language.`;
+    (preset?.aestheticBlurb ?? `${lang.mode === "dark" ? "Dark" : "Light"} theme with a custom design language.`) + modeNote;
 
   const code = includeCode
     ? `

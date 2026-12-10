@@ -42,7 +42,9 @@ export function vignetteRoot(lang: ResolvedDesign): React.CSSProperties {
   };
 }
 
-const MORPH = "background-color 450ms ease, color 450ms ease, border-color 450ms ease, border-radius 450ms ease, box-shadow 450ms ease";
+// Short on purpose: a long fade between a light and a dark direction passes
+// through a muddy mid-gray where text loses contrast.
+const MORPH = "background-color 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out, border-radius 150ms ease-out, box-shadow 150ms ease-out";
 
 /**
  * A tiny slice of interface in a preset's real tokens: heading, badge, and an
